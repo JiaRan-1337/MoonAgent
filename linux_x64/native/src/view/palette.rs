@@ -289,7 +289,7 @@ fn select(d: &Value, id: &str) -> Value {
 fn all_themes(d: &Value) -> Vec<(String, String)> {
     let hidden: Vec<&str> = d["hiddenThemes"].as_array().map(|v| v.iter().filter_map(Value::as_str).collect()).unwrap_or_default();
     let mut out: Vec<(String, String)> =
-        BUILTIN_THEMES.iter().filter(|(id, _)| !hidden.contains(id)).map(|(id, l)| (id.to_string(), l.to_string())).collect();
+        BUILTIN_THEMES.iter().filter(|(id, _)| !hidden.contains(id)).map(|(id, l)| (id.to_string(), crate::i18n::tr(l).to_string())).collect();
     for item in d["customThemes"].as_array().into_iter().flatten() {
         if let (Some(id), Some(name)) = (item["id"].as_str(), item["name"].as_str()) {
             out.push((id.to_string(), name.to_string()));
@@ -482,7 +482,7 @@ impl App {
                 }
             }
             return match r {
-                Ok(_) => self.flash("外观已保存".into(), 1600),
+                Ok(_) => self.flash(crate::i18n::tr("外观已保存").into(), 1600),
                 Err(e) => self.notify(e),
             };
         }
@@ -523,7 +523,7 @@ impl App {
             PMsg::HexSubmit => match parse(&pl.hex.clone(), &pl.current()) {
                 Some(c) => pl.set(c, true),
                 None => {
-                    toast = Some(BAD_COLOR.into());
+                    toast = Some(crate::i18n::tr(BAD_COLOR).into());
                     pl.hex = pl.current();
                     repaint = false;
                 }
@@ -531,7 +531,7 @@ impl App {
             PMsg::Paste(text) => match parse(&text, &pl.current()) {
                 Some(c) => pl.set(c, true),
                 None => {
-                    toast = Some(BAD_COLOR.into());
+                    toast = Some(crate::i18n::tr(BAD_COLOR).into());
                     repaint = false;
                 }
             },
@@ -543,7 +543,7 @@ impl App {
                 repaint = false;
                 let (r, g, b) = rgb(&pl.current());
                 let text = format!("rgb({r}, {g}, {b})");
-                toast = Some(format!("已复制 {text}"));
+                toast = Some(localized!("已复制 {text}", "Copied {text}", "{text} をコピーしました", "Скопировано: {text}"));
                 task = iced::clipboard::write(text);
             }
             PMsg::Hsv(i, v) => {
@@ -571,7 +571,7 @@ impl App {
                 let accent = pl.draft["colors"]["accent"].clone();
                 match pl.draft["gradients"].as_array_mut() {
                     Some(a) if a.len() >= MAX_STOPS => {
-                        toast = Some(format!("最多支持 {MAX_STOPS} 色"));
+                        toast = Some(localized!("最多支持 {MAX_STOPS} 色", "Up to {MAX_STOPS} colors", "最大 {MAX_STOPS} 色", "До {MAX_STOPS} цветов"));
                         repaint = false;
                     }
                     Some(a) => {
@@ -595,7 +595,7 @@ impl App {
             }
             PMsg::New => {
                 repaint = false;
-                pl.naming = Some("我的主题".into());
+                pl.naming = Some(crate::i18n::tr("我的主题").into());
                 pl.confirm = false;
                 task = operation::focus(Id::new(NAME)).chain(operation::select_all(Id::new(NAME)));
             }
@@ -611,10 +611,10 @@ impl App {
                 let name = pl.naming.as_deref().unwrap_or("").trim().to_string();
                 let count = pl.draft["customThemes"].as_array().map_or(0, Vec::len);
                 if name.is_empty() {
-                    toast = Some("主题名称不能为空".into());
+                    toast = Some(crate::i18n::tr("主题名称不能为空").into());
                     repaint = false;
                 } else if count >= 50 {
-                    toast = Some("自定义主题最多 50 个".into());
+                    toast = Some(crate::i18n::tr("自定义主题最多 50 个").into());
                     repaint = false;
                 } else {
                     stash(&mut pl.draft);
@@ -634,7 +634,7 @@ impl App {
                     repaint = false;
                 } else if all.len() <= 1 {
                     pl.confirm = false;
-                    toast = Some("至少保留一个主题".into());
+                    toast = Some(crate::i18n::tr("至少保留一个主题").into());
                     repaint = false;
                 } else {
                     let id = theme_of(&pl.draft);
@@ -721,7 +721,7 @@ impl App {
                     .into(),
             );
             if on {
-                let label = if pl.confirm { "确认删除？" } else { "删除" };
+                let label = if pl.confirm { crate::i18n::tr("确认删除？") } else { crate::i18n::tr("删除") };
                 chips.push(
                     button(t(label, 11.0, 17.6))
                         .padding([7, 10])
@@ -732,20 +732,20 @@ impl App {
             }
         }
         chips.push(
-            button(row![ico("plus", p.ink, 14.0), t("新建主题", 11.0, 17.6)].spacing(6).align_y(Alignment::Center))
+            button(row![ico("plus", p.ink, 14.0), t(crate::i18n::tr("新建主题"), 11.0, 17.6)].spacing(6).align_y(Alignment::Center))
                 .padding([7, 12])
                 .style(bstyle(p, None, Some(p.hover), p.ink, p.ink, Some(p.line), 6.0))
                 .on_press(pm(PMsg::New))
                 .into(),
         );
         let mut col = Column::new()
-            .push(t("主题", 12.0, 19.2).font(MEDIUM).color(p.ink))
+            .push(t(crate::i18n::tr("主题"), 12.0, 19.2).font(MEDIUM).color(p.ink))
             .push(gap(10.0))
             .push(iced::widget::Row::with_children(chips).spacing(8).wrap().vertical_spacing(8));
         if let Some(name) = &pl.naming {
             col = col.push(gap(12.0)).push(
                 row![
-                    text_input("主题名称", name)
+                    text_input(crate::i18n::tr("主题名称"), name)
                         .id(Id::new(NAME))
                         .on_input(|s| pm(PMsg::Name(s)))
                         .on_submit(pm(PMsg::Create))
@@ -753,8 +753,8 @@ impl App {
                         .padding([9, 12])
                         .style(field_input(p))
                         .width(Fill),
-                    secondary(p, "取消", Some(pm(PMsg::CancelName))),
-                    primary(p, "创建", Some(pm(PMsg::Create))),
+                    secondary(p, crate::i18n::tr("取消"), Some(pm(PMsg::CancelName))),
+                    primary(p, crate::i18n::tr("创建"), Some(pm(PMsg::Create))),
                 ]
                 .spacing(8)
                 .align_y(Alignment::Center),
@@ -762,36 +762,36 @@ impl App {
         }
 
         // 配色：两列色块，点开的那格下面展开取色器。
-        let colors: Vec<(String, Slot)> = LABELS.iter().map(|(k, l)| (l.to_string(), Slot::Color(k))).collect();
-        col = col.push(gap(26.0)).push(t("配色", 12.0, 19.2).font(MEDIUM).color(p.ink)).push(gap(10.0)).push(self.swatch_grid(pl, colors));
+        let colors: Vec<(String, Slot)> = LABELS.iter().map(|(k, l)| (crate::i18n::tr(l).to_string(), Slot::Color(k))).collect();
+        col = col.push(gap(26.0)).push(t(crate::i18n::tr("配色"), 12.0, 19.2).font(MEDIUM).color(p.ink)).push(gap(10.0)).push(self.swatch_grid(pl, colors));
 
         let stops: Vec<(String, Slot)> =
-            (0..d["gradients"].as_array().map_or(0, Vec::len)).map(|i| (format!("渐变 {}", i + 1), Slot::Stop(i))).collect();
+            (0..d["gradients"].as_array().map_or(0, Vec::len)).map(|i| (localized!("渐变 {}", "Stop {}", "分岐点 {}", "Цвет {}", i + 1), Slot::Stop(i))).collect();
         col = col
             .push(gap(26.0))
             .push(
                 row![
-                    t("渐变", 12.0, 19.2).font(MEDIUM).color(p.ink),
+                    t(crate::i18n::tr("渐变"), 12.0, 19.2).font(MEDIUM).color(p.ink),
                     space::horizontal(),
-                    text_button(p, "添加渐变色", Some(pm(PMsg::AddStop))),
+                    text_button(p, crate::i18n::tr("添加渐变色"), Some(pm(PMsg::AddStop))),
                 ]
                 .align_y(Alignment::Center),
             )
             .push(gap(8.0));
         col = if stops.is_empty() {
-            col.push(t("没有渐变色，背景只用底色。", 11.0, 17.6).color(p.muted))
+            col.push(t(crate::i18n::tr("没有渐变色，背景只用底色。"), 11.0, 17.6).color(p.muted))
         } else {
             col.push(self.swatch_grid(pl, stops))
         };
 
         // 透明与光感
-        col = col.push(gap(26.0)).push(t("透明与光感", 12.0, 19.2).font(MEDIUM).color(p.ink)).push(gap(12.0));
+        col = col.push(gap(26.0)).push(t(crate::i18n::tr("透明与光感"), 12.0, 19.2).font(MEDIUM).color(p.ink)).push(gap(12.0));
         for r in &RANGES {
             let v = d[r.key].as_f64().unwrap_or(r.default as f64) as f32;
             let key = r.key;
             col = col.push(
                 row![
-                    container(t(r.label, 11.0, 17.6).color(p.ink)).width(132),
+                    container(t(crate::i18n::tr(r.label), 11.0, 17.6).color(p.ink)).width(132),
                     slider(r.min..=r.max, v.clamp(r.min, r.max), move |x| pm(PMsg::Range(key, x))).step(r.step).height(18).style(range_style(p)),
                     container(t(format!("{}{}", v.round(), r.unit), 10.0, 16.0).font(MONO).color(p.muted)).width(46).align_x(Horizontal::Right),
                 ]
@@ -804,20 +804,20 @@ impl App {
         col = col
             .push(
                 row![
-                    container(t("玻璃模糊", 11.0, 17.6).color(p.ink)).width(132),
+                    container(t(crate::i18n::tr("玻璃模糊"), 11.0, 17.6).color(p.ink)).width(132),
                     crate::anim::switch(blur).on_toggle(|b| pm(PMsg::Blur(b))).size(18.0),
                 ]
                 .spacing(12)
                 .align_y(Alignment::Center),
             )
             .push(gap(10.0))
-            .push(t("玻璃模糊只影响网页版弹窗背后的内容。动画速度为 100% 时使用默认速度。", 10.0, 16.0).color(p.muted));
+            .push(t(crate::i18n::tr("玻璃模糊只影响网页版弹窗背后的内容。动画速度为 100% 时使用默认速度。"), 10.0, 16.0).color(p.muted));
 
         // 操作
         let status = if pl.saving {
-            "保存中…"
+            crate::i18n::tr("保存中…")
         } else if pl.dirty {
-            "有未保存的修改，关掉窗口会还原"
+            crate::i18n::tr("有未保存的修改，关掉窗口会还原")
         } else {
             ""
         };
@@ -825,9 +825,9 @@ impl App {
             row![
                 t(status, 10.0, 16.0).color(if pl.dirty { p.warning } else { p.muted }),
                 space::horizontal(),
-                secondary(p, "恢复渐变", Some(pm(PMsg::Reset))),
-                secondary(p, "撤销修改", pl.dirty.then(|| pm(PMsg::Undo))),
-                primary(p, "保存外观", (!pl.saving).then(|| pm(PMsg::Save))),
+                secondary(p, crate::i18n::tr("恢复渐变"), Some(pm(PMsg::Reset))),
+                secondary(p, crate::i18n::tr("撤销修改"), pl.dirty.then(|| pm(PMsg::Undo))),
+                primary(p, crate::i18n::tr("保存外观"), (!pl.saving).then(|| pm(PMsg::Save))),
             ]
             .spacing(10)
             .align_y(Alignment::Center),
@@ -883,10 +883,10 @@ impl App {
         let (r, g, b) = rgb(&cur);
         let a = alpha_pct(&cur);
         let [h, s, v] = pl.hsv;
-        let mut tools = row![text_button(p, "复制 RGB", Some(pm(PMsg::Copy))), text_button(p, "粘贴", Some(pm(PMsg::PasteClip)))].spacing(4);
+        let mut tools = row![text_button(p, crate::i18n::tr("复制 RGB"), Some(pm(PMsg::Copy))), text_button(p, crate::i18n::tr("粘贴"), Some(pm(PMsg::PasteClip)))].spacing(4);
         if matches!(slot, Slot::Stop(_)) {
             tools = tools.push(
-                button(t("移除", 11.0, 17.6))
+                button(t(crate::i18n::tr("移除"), 11.0, 17.6))
                     .padding([4, 6])
                     .style(bstyle(p, None, Some(p.hover), p.error, p.error, None, 4.0))
                     .on_press(pm(PMsg::RemoveStop)),
@@ -896,7 +896,7 @@ impl App {
             container(Space::new()).width(40).height(40).style(boxed(Some(c), Some(alpha(p.ink, 0.22)), 8.0)),
             column![
                 t(label, 13.0, 18.2).font(MEDIUM).color(p.ink),
-                t(format!("rgb({r}, {g}, {b}) · 不透明度 {a}%"), 10.0, 16.0).font(MONO).color(p.muted),
+                t(localized!("rgb({r}, {g}, {b}) · 不透明度 {a}%", "rgb({r}, {g}, {b}) · Opacity {a}%", "rgb({r}, {g}, {b}) · 不透明度 {a}%", "rgb({r}, {g}, {b}) · Непрозрачность {a}%"), 10.0, 16.0).font(MONO).color(p.muted),
             ]
             .spacing(2),
             space::horizontal(),
@@ -922,13 +922,13 @@ impl App {
             gap(14.0),
             hex_input,
             gap(16.0),
-            track(p, "色相", hue, 0.0..=360.0, h, |x| pm(PMsg::Hsv(0, x)), format!("{h:.0}°")),
+            track(p, crate::i18n::tr("色相"), hue, 0.0..=360.0, h, |x| pm(PMsg::Hsv(0, x)), format!("{h:.0}°")),
             gap(10.0),
-            track(p, "饱和度", sat, 0.0..=100.0, s, |x| pm(PMsg::Hsv(1, x)), format!("{s:.0}%")),
+            track(p, crate::i18n::tr("饱和度"), sat, 0.0..=100.0, s, |x| pm(PMsg::Hsv(1, x)), format!("{s:.0}%")),
             gap(10.0),
-            track(p, "明度", val, 0.0..=100.0, v, |x| pm(PMsg::Hsv(2, x)), format!("{v:.0}%")),
+            track(p, crate::i18n::tr("明度"), val, 0.0..=100.0, v, |x| pm(PMsg::Hsv(2, x)), format!("{v:.0}%")),
             gap(10.0),
-            track(p, "不透明度", opa, 0.0..=100.0, a, |x| pm(PMsg::Alpha(x)), format!("{a:.0}%")),
+            track(p, crate::i18n::tr("不透明度"), opa, 0.0..=100.0, a, |x| pm(PMsg::Alpha(x)), format!("{a:.0}%")),
         ];
         container(body).padding(16).width(Fill).style(boxed(Some(p.surface), Some(p.line), 10.0)).into()
     }

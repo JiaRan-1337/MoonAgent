@@ -1,4 +1,6 @@
 //! OpenMoon原生桌面客户端：iced + wgpu GPU 渲染，后端沿用本机 Python 工作台服务。
+#[macro_use]
+mod i18n;
 mod anim;
 mod api;
 mod style;
@@ -46,8 +48,8 @@ const PREVIEW: &str = "preview";
 const ROOT_PASSWORD: &str = "root-password";
 
 fn main() -> iced::Result {
-    let client = Client::discover();
     let prefs = Prefs::load();
+    let client = Client::discover();
     // iced 的窗口尺寸按逻辑像素算，会被缩放比例放大；反算回去，保证物理尺寸不随缩放变化。
     let z = prefs.zoom;
     let mut app = iced::application(move || App::boot(client.clone(), prefs.clone()), App::update, App::view)
@@ -92,6 +94,7 @@ impl Prefs {
             .ok()
             .and_then(|s| serde_json::from_str(&s).ok())
             .unwrap_or(Value::Null);
+        i18n::select(v["language"].as_str().unwrap_or("zh-CN"));
         Self {
             zoom: v["zoom"].as_f64().unwrap_or(1.0).clamp(0.5, 2.5) as f32,
             sidebar: v["sidebar"].as_bool().unwrap_or(true),
@@ -104,7 +107,7 @@ impl Prefs {
             let _ = std::fs::create_dir_all(dir);
         }
         let tmp = path.with_extension("json.tmp");
-        if std::fs::write(&tmp, json!({"zoom": self.zoom, "sidebar": self.sidebar, "inspector": self.inspector}).to_string()).is_ok() {
+        if std::fs::write(&tmp, json!({"language": i18n::language(), "zoom": self.zoom, "sidebar": self.sidebar, "inspector": self.inspector}).to_string()).is_ok() {
             let _ = std::fs::rename(tmp, path);
         }
     }
@@ -309,7 +312,7 @@ fn blocking<T: Send + 'static>(
     std::thread::spawn(move || {
         let _ = tx.send(f());
     });
-    async move { rx.await.unwrap_or_else(|_| Err("后台线程意外退出".into())) }
+    async move { rx.await.unwrap_or_else(|_| Err(crate::i18n::tr("后台线程意外退出").into())) }
 }
 
 fn debug_log() -> bool {
@@ -422,7 +425,7 @@ impl App {
     }
 
     fn title(&self) -> String {
-        if self.snap.title.is_empty() { "OpenMoon".into() } else { format!("{} — OpenMoon", self.snap.title) }
+        if self.snap.title.is_empty() { "OpenMoon".into() } else { format!("{} — OpenMoon", i18n::title(&self.snap.title)) }
     }
 
     fn theme(&self) -> Theme {
@@ -488,7 +491,7 @@ impl App {
         }
         self.zoom = z;
         self.save_prefs();
-        let toast = self.flash(format!("缩放 {}%", (z * 100.0).round() as i32), 1100);
+        let toast = self.flash(localized!("缩放 {}%", "Zoom: {}%", "表示倍率：{}%", "Масштаб: {}%", (z * 100.0).round() as i32), 1100);
         Task::batch([toast, measure_window()])
     }
 
@@ -515,7 +518,7 @@ impl App {
                 self.sessions = list;
                 Task::none()
             }
-            Message::Sessions(Err(e)) => self.notify(format!("会话列表读取失败：{e}")),
+            Message::Sessions(Err(e)) => self.notify(localized!("会话列表读取失败：{e}", "Couldn’t load chats: {e}", "チャット一覧を取得できません：{e}", "Не удалось загрузить чаты: {e}")),
             Message::Acted(op, Ok(_)) => {
                 if op == "send" {
                     self.last_sent = None;
@@ -535,7 +538,7 @@ impl App {
                     }
                     "set-workspace" => {
                         let path = self.browse.as_ref().map(|b| b.path.clone()).unwrap_or_default();
-                        let toast = self.flash("已切换工作目录".into(), 1800);
+                        let toast = self.flash(crate::i18n::tr("已切换工作目录").into(), 1800);
                         Task::batch([toast, self.browse_to(path)])
                     }
                     _ => Task::none(),
@@ -589,7 +592,7 @@ impl App {
             Message::Cancel => self.act("cancel", json!({})),
             Message::NewChat => {
                 if self.snap.busy {
-                    return self.notify("先停止当前任务再开新对话".into());
+                    return self.notify(crate::i18n::tr("先停止当前任务再开新对话").into());
                 }
                 self.act("new", json!({}))
             }
@@ -598,7 +601,7 @@ impl App {
                     return Task::none();
                 }
                 if self.snap.busy {
-                    return self.notify("先停止当前任务再切换对话".into());
+                    return self.notify(crate::i18n::tr("先停止当前任务再切换对话").into());
                 }
                 self.act("load", json!({"path": path}))
             }
@@ -659,13 +662,13 @@ impl App {
                 Task::none()
             }
             Message::Copy(s) => {
-                let toast = self.flash("已复制".into(), 1200);
+                let toast = self.flash(crate::i18n::tr("已复制").into(), 1200);
                 Task::batch([iced::clipboard::write(s), toast])
             }
             Message::Link(url) => {
                 if url.starts_with("http://") || url.starts_with("https://") {
                     if let Err(e) = reap(std::process::Command::new("xdg-open").arg(&url).spawn()) {
-                        return self.notify(format!("打不开链接：{e}"));
+                        return self.notify(localized!("打不开链接：{e}", "Can’t open link: {e}", "リンクを開けません：{e}", "Не удалось открыть ссылку: {e}"));
                     }
                 }
                 Task::none()
@@ -750,7 +753,7 @@ impl App {
                     return self.browse_to(path);
                 }
                 if self.browse.as_ref().is_some_and(|b| b.outside) {
-                    return self.notify("请先点击上方的“设置为工作目录”再预览文件".into());
+                    return self.notify(crate::i18n::tr("请先点击上方的“设置为工作目录”再预览文件").into());
                 }
                 if self.preview.as_ref().is_some_and(|p| p.row == path) {
                     self.preview = None;
@@ -814,7 +817,7 @@ impl App {
                 if !text.is_empty() {
                     text.push('\n');
                 }
-                text.push_str(&format!("请查看工作目录中的文件：{path}"));
+                text.push_str(&localized!("请查看工作目录中的文件：{path}", "Please check this file in the working folder: {path}", "作業フォルダー内の次のファイルを確認してください：{path}", "Проверьте файл в рабочей папке: {path}"));
                 self.composer = text_editor::Content::with_text(&text);
                 self.composer.perform(text_editor::Action::Move(text_editor::Motion::DocumentEnd));
                 operation::focus(Id::new(COMPOSER))
@@ -871,7 +874,7 @@ impl App {
                 let Some(c) = self.client.clone() else { return Task::none() };
                 Task::perform(blocking(move || export_markdown(&c)), Message::Exported)
             }
-            Message::Exported(Ok(path)) => self.notify(format!("已导出到 {}", view::short_path(&path))),
+            Message::Exported(Ok(path)) => self.notify(localized!("已导出到 {}", "Exported to {}", "{} に書き出しました", "Сохранено в {}", view::short_path(&path))),
             Message::Exported(Err(e)) => self.notify(e),
             Message::Reedit(text) => {
                 self.composer = text_editor::Content::with_text(&text);
@@ -882,7 +885,7 @@ impl App {
                 let have = self.attachments.iter().map(|a| a.1.chars().count()).sum::<usize>();
                 let slots = 8usize.saturating_sub(self.attachments.len());
                 if slots == 0 {
-                    return self.notify("最多附加 8 个文本文件".into());
+                    return self.notify(crate::i18n::tr("最多附加 8 个文本文件").into());
                 }
                 Task::perform(blocking(move || pick_attachments(slots, have)), Message::Attached)
             }
@@ -1014,7 +1017,7 @@ impl App {
             let parts: Vec<String> = self
                 .attachments
                 .iter()
-                .map(|(name, body)| format!("附加文本：{name}\n\n{body}\n\n—— 文件结束 ——"))
+                .map(|(name, body)| localized!("附加文本：{name}\n\n{body}\n\n—— 文件结束 ——", "Attachment: {name}\n\n{body}\n\n— End of file —", "添付ファイル：{name}\n\n{body}\n\n— ファイル末尾 —", "Вложение: {name}\n\n{body}\n\n— Конец файла —"))
                 .collect();
             text.push_str("\n\n");
             text.push_str(&parts.join("\n\n"));
@@ -1103,14 +1106,14 @@ fn measure_window() -> Task<Message> {
 
 fn export_markdown(c: &Client) -> Result<String, String> {
     let v = c.get("/api/export", 30)?;
-    let title = v["title"].as_str().unwrap_or("对话").to_string();
+    let title = v["title"].as_str().unwrap_or(crate::i18n::tr("对话")).to_string();
     let mut text = format!("# {title}\n\n");
     let rows: Vec<String> = v["messages"]
         .as_array()
         .map(|m| {
             m.iter()
                 .map(|r| {
-                    let who = if r["role"].as_str() == Some("user") { "你" } else { "OpenMoon" };
+                    let who = if r["role"].as_str() == Some("user") { crate::i18n::tr("你") } else { "OpenMoon" };
                     format!("## {who}\n\n{}", r["content"].as_str().unwrap_or(""))
                 })
                 .collect()
@@ -1129,16 +1132,16 @@ fn export_markdown(c: &Client) -> Result<String, String> {
         path = dir.join(format!("{safe} ({n}).md"));
         n += 1;
     }
-    std::fs::write(&path, text).map_err(|e| format!("导出失败：{e}"))?;
+    std::fs::write(&path, text).map_err(|e| localized!("导出失败：{e}", "Export failed: {e}", "書き出しに失敗しました：{e}", "Ошибка экспорта: {e}"))?;
     Ok(path.to_string_lossy().into_owned())
 }
 
 /// 和网页版一样的限制：最多 8 个、单个 128 KB、UTF-8 文本、总长 150,000 字符。
 fn pick_attachments(slots: usize, have: usize) -> Result<Vec<(String, String)>, String> {
     let out = std::process::Command::new("zenity")
-        .args(["--file-selection", "--multiple", "--separator=\n", "--title=附加文本文件"])
+        .args(["--file-selection", "--multiple", "--separator=\n", &format!("--title={}", crate::i18n::tr("附加文本文件"))])
         .output()
-        .map_err(|e| format!("打不开文件选择器：{e}"))?;
+        .map_err(|e| localized!("打不开文件选择器：{e}", "Can’t open file picker: {e}", "ファイル選択画面を開けません：{e}", "Не удалось открыть окно выбора файла: {e}"))?;
     if !out.status.success() {
         return Err(String::new());
     }
@@ -1146,22 +1149,22 @@ fn pick_attachments(slots: usize, have: usize) -> Result<Vec<(String, String)>, 
     let mut total = have;
     for line in String::from_utf8_lossy(&out.stdout).lines().filter(|l| !l.trim().is_empty()) {
         if files.len() >= slots {
-            return Err("最多附加 8 个文本文件".into());
+            return Err(crate::i18n::tr("最多附加 8 个文本文件").into());
         }
         let path = PathBuf::from(line);
         let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| line.to_string());
         let meta = std::fs::metadata(&path).map_err(|e| format!("{name}：{e}"))?;
         if meta.len() > 128_000 {
-            return Err(format!("{name} 超过 128 KB"));
+            return Err(localized!("{name} 超过 128 KB", "{name} exceeds 128 KB", "{name} は 128 KB を超えています", "Размер файла {name} превышает 128 КБ"));
         }
         let raw = std::fs::read(&path).map_err(|e| format!("{name}：{e}"))?;
-        let text = String::from_utf8(raw).map_err(|_| format!("{name} 不是 UTF-8 文本"))?;
+        let text = String::from_utf8(raw).map_err(|_| localized!("{name} 不是 UTF-8 文本", "{name} isn’t UTF-8 text", "{name} は UTF-8 のテキストではありません", "Файл {name} не в кодировке UTF-8"))?;
         if text.contains('\0') {
-            return Err(format!("{name} 是二进制文件"));
+            return Err(localized!("{name} 是二进制文件", "{name} is a binary file", "{name} はバイナリファイルです", "{name} — двоичный файл"));
         }
         total += text.chars().count();
         if total > 150_000 {
-            return Err("附件总长度超过 150,000 字符".into());
+            return Err(crate::i18n::tr("附件总长度超过 150,000 字符").into());
         }
         files.push((name, text));
     }

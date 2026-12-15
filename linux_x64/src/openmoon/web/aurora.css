@@ -38,3 +38,14 @@ dialog[open],#mode-menu,#find-bar{
 .slider-row input[role=switch]:checked::before{transform:translateX(16px)}
 .slider-row input[type=range]{min-width:0;width:100%}
 
+
+.settings-tabs{flex-wrap:wrap}
+.language-label{font-size:12px;color:var(--muted);margin-bottom:8px}
+.language-options{display:grid;gap:8px}
+.language-options button{padding:10px 14px;border-radius:6px;font-size:13px;line-height:21px;text-align:start}
+.language-options button:hover{background:var(--hover)}
+.language-options button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent)}
+.language-options button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.settings-tabs button,.slider-row label,.palette-row>span{overflow-wrap:anywhere}
+html:not([lang=zh-CN]) .dialog-actions{flex-wrap:wrap}
+@media(max-width:520px){.settings-tabs{gap:6px}.settings-tabs button{padding:7px 8px}.dialog-actions button{white-space:normal}}

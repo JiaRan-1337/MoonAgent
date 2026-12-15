@@ -28,10 +28,10 @@ impl Kind {
     }
     fn title(self) -> &'static str {
         match self {
-            Kind::Tools => "工具",
-            Kind::Skills => "技能",
-            Kind::Memory => "记忆",
-            Kind::Mcp => "MCP 连接",
+            Kind::Tools => crate::i18n::tr("工具"),
+            Kind::Skills => crate::i18n::tr("技能"),
+            Kind::Memory => crate::i18n::tr("记忆"),
+            Kind::Mcp => crate::i18n::tr("MCP 连接"),
         }
     }
 }
@@ -40,6 +40,7 @@ impl Kind {
 pub enum Pane {
     Connection,
     Appearance,
+    Language,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -118,6 +119,7 @@ pub enum Msg {
     Settings(Pane),
     SettingsData(u64, Result<Value, String>),
     Pane(Pane),
+    Language(&'static str),
     Field(Field, String),
     ClearKey,
     FetchModels,
@@ -164,16 +166,16 @@ fn is_claude(model: &str) -> bool {
 
 fn commands() -> Vec<(&'static str, &'static str, &'static str, Message)> {
     vec![
-        ("新对话", "plus", "Ctrl / ⌘ N", Message::NewChat),
-        ("查找当前对话", "search", "", Message::Find),
-        ("工作区", "terminal", "", Message::ToggleInspector),
-        ("文件", "folder", "", Message::FilesTab),
-        ("工具", "tool", "", m(Msg::Catalog(Kind::Tools))),
-        ("技能", "book", "", m(Msg::Catalog(Kind::Skills))),
-        ("记忆", "memory", "", m(Msg::Catalog(Kind::Memory))),
-        ("模型与目录", "sliders", "", m(Msg::Settings(Pane::Connection))),
-        ("导出 Markdown", "download", "", Message::Export),
-        ("切换主题", "sun", "", m(Msg::Settings(Pane::Appearance))),
+        (crate::i18n::tr("新对话"), "plus", "Ctrl / ⌘ N", Message::NewChat),
+        (crate::i18n::tr("查找当前对话"), "search", "", Message::Find),
+        (crate::i18n::tr("工作区"), "terminal", "", Message::ToggleInspector),
+        (crate::i18n::tr("文件"), "folder", "", Message::FilesTab),
+        (crate::i18n::tr("工具"), "tool", "", m(Msg::Catalog(Kind::Tools))),
+        (crate::i18n::tr("技能"), "book", "", m(Msg::Catalog(Kind::Skills))),
+        (crate::i18n::tr("记忆"), "memory", "", m(Msg::Catalog(Kind::Memory))),
+        (crate::i18n::tr("模型与目录"), "sliders", "", m(Msg::Settings(Pane::Connection))),
+        (crate::i18n::tr("导出 Markdown"), "download", "", Message::Export),
+        (crate::i18n::tr("切换主题"), "sun", "", m(Msg::Settings(Pane::Appearance))),
     ]
 }
 
@@ -363,7 +365,7 @@ impl App {
                 let Some(Modal { body: Body::Memory(e), .. }) = &mut self.modal else { return Task::none() };
                 let content = e.content.text().trim_end_matches('\n').to_string();
                 if content.trim().is_empty() {
-                    e.error = Some("内容不能为空".into());
+                    e.error = Some(crate::i18n::tr("内容不能为空").into());
                     return Task::none();
                 }
                 let tags: Vec<String> = e
@@ -380,7 +382,7 @@ impl App {
             Msg::MemorySaved(seq, r) => {
                 if seq != current {
                     return match r {
-                        Ok(_) => self.flash("记忆已更新".into(), 2200),
+                        Ok(_) => self.flash(crate::i18n::tr("记忆已更新").into(), 2200),
                         Err(e) => self.notify(e),
                     };
                 }
@@ -389,7 +391,7 @@ impl App {
                     Ok(_) => {
                         let query = std::mem::take(&mut e.query);
                         let back = self.catalog_with(Kind::Memory, query);
-                        Task::batch([back, self.flash("记忆已更新".into(), 2200)])
+                        Task::batch([back, self.flash(crate::i18n::tr("记忆已更新").into(), 2200)])
                     }
                     Err(err) => {
                         e.busy = false;
@@ -428,6 +430,11 @@ impl App {
                         Err(e) => s.error = Some(e),
                     }
                 }
+                Task::none()
+            }
+            Msg::Language(code) => {
+                crate::i18n::select(code);
+                self.save_prefs();
                 Task::none()
             }
             Msg::Pane(p) => {
@@ -480,7 +487,7 @@ impl App {
                     match r {
                         Ok(v) => {
                             s.models = v["models"].as_array().map(|a| a.iter().filter_map(Value::as_str).map(String::from).collect()).unwrap_or_default();
-                            s.status = format!("已拉取 {} 个模型", s.models.len());
+                            s.status = localized!("已拉取 {} 个模型", "Models loaded: {}", "モデルを {} 件取得しました", "Загружено моделей: {}", s.models.len());
                         }
                         Err(e) => s.status = e,
                     }
@@ -495,7 +502,7 @@ impl App {
             }
             Msg::SaveSettings => {
                 if self.snap.busy {
-                    return self.notify("先停止当前任务再切换模型".into());
+                    return self.notify(crate::i18n::tr("先停止当前任务再切换模型").into());
                 }
                 let Some(s) = self.settings_mut() else { return Task::none() };
                 if !s.loaded || s.saving {
@@ -517,7 +524,7 @@ impl App {
                 }
                 match r {
                     Ok(_) => {
-                        let mut tasks = vec![self.flash("连接已保存，模型已切换".into(), 2600)];
+                        let mut tasks = vec![self.flash(crate::i18n::tr("连接已保存，模型已切换").into(), 2600)];
                         self.browse = None;
                         if self.inspector.value() && self.tab == Tab::Files {
                             tasks.push(self.browse_to(String::new()));
@@ -553,16 +560,16 @@ impl App {
         let md = self.modal.as_ref()?;
         let p = self.pal;
         let k = md.anim.interpolate(0.0, 1.0, self.now);
-        let (eyebrow, title): (&str, String) = match &md.body {
-            Body::Catalog { kind, .. } => ("WORKSPACE", kind.title().to_string()),
-            Body::Skill { title, .. } => ("SKILL", title.clone()),
-            Body::Memory(_) => ("MEMORY", "编辑记忆".into()),
-            Body::Settings(_) => ("WORKSPACE", "设置".into()),
-            Body::Commands { .. } => ("WORKSPACE", "搜索与命令".into()),
+        let title: String = match &md.body {
+            Body::Catalog { kind, .. } => kind.title().to_string(),
+            Body::Skill { title, .. } => title.clone(),
+            Body::Memory(_) => crate::i18n::tr("编辑记忆").into(),
+            Body::Settings(_) => crate::i18n::tr("设置").into(),
+            Body::Commands { .. } => crate::i18n::tr("搜索与命令").into(),
         };
         let header = container(
             row![
-                column![t(eyebrow, 9.0, 14.4).font(MONO).color(p.muted), gap(2.0), t(title, 19.0, 26.6).font(MEDIUM).color(p.ink)],
+                t(title, 19.0, 26.6).font(MEDIUM).color(p.ink),
                 space::horizontal(),
                 icon_button(p, "close", 17.0, 34.0, Some(m(Msg::Close))),
             ]
@@ -625,9 +632,9 @@ impl App {
 
     fn catalog_body<'a>(&'a self, kind: Kind, rows: Option<&'a [Value]>, error: Option<&'a str>, query: &'a str, open: &'a HashSet<usize>) -> El<'a> {
         let p = self.pal;
-        let mut col = Column::new().push(self.search_box(format!("搜索{}…", kind.title()), query, false)).push(gap(20.0));
+        let mut col = Column::new().push(self.search_box(localized!("搜索{}…", "Search: {}…", "{}を検索…", "Поиск: {}…", kind.title()), query, false)).push(gap(20.0));
         let Some(rows) = rows else {
-            return col.push(empty(p, error.unwrap_or("读取中…"), error.is_some())).into();
+            return col.push(empty(p, error.unwrap_or(crate::i18n::tr("读取中…")), error.is_some())).into();
         };
         let q = query.to_lowercase();
         let mut any = false;
@@ -639,7 +646,7 @@ impl App {
             col = col.push(if kind == Kind::Memory { self.memory_row(i, row) } else { self.catalog_row(kind, i, row, open.contains(&i)) });
         }
         if !any {
-            col = col.push(empty(p, "没有匹配的记录", false));
+            col = col.push(empty(p, crate::i18n::tr("没有匹配的记录"), false));
         }
         col.into()
     }
@@ -657,14 +664,14 @@ impl App {
         if !tags.is_empty() {
             col = col.push(iced::widget::Row::with_children(tags).spacing(6).wrap().vertical_spacing(6)).push(gap(9.0));
         }
-        let stamp = [str_of(row, "recorded"), str_of(row, "created")].into_iter().find(|s| !s.is_empty()).unwrap_or("时间未知");
+        let stamp = [str_of(row, "recorded"), str_of(row, "created")].into_iter().find(|s| !s.is_empty()).unwrap_or(crate::i18n::tr("时间未知"));
         let kind = str_of(row, "kind");
         let importance = row["importance"].as_i64().unwrap_or(3);
         col = col.push(
             row![
                 t(stamp, 10.0, 16.0).font(MONO).color(p.muted),
-                t(format!("{} · 重要度 {importance}", if kind.is_empty() { "fact" } else { kind }), 9.0, 14.4).color(p.muted),
-                text_button(p, "编辑", Some(m(Msg::EditMemory(i)))),
+                t(localized!("{} · 重要度 {importance}", "{} · Priority: {importance}", "{} · 重要度 {importance}", "{} · Важность: {importance}", if kind.is_empty() { "fact" } else { kind }), 9.0, 14.4).color(p.muted),
+                text_button(p, crate::i18n::tr("编辑"), Some(m(Msg::EditMemory(i)))),
             ]
             .spacing(10)
             .align_y(Alignment::Center),
@@ -676,7 +683,7 @@ impl App {
         let p = self.pal;
         let name = [str_of(row, "name"), str_of(row, "slug")].into_iter().find(|s| !s.is_empty()).unwrap_or("");
         let tag = match kind {
-            Kind::Tools => (if row["dangerous"].as_bool().unwrap_or(false) { "需确认" } else { "可调用" }).to_string(),
+            Kind::Tools => (if row["dangerous"].as_bool().unwrap_or(false) { crate::i18n::tr("需确认") } else { crate::i18n::tr("可调用") }).to_string(),
             Kind::Skills => format!("{:.1} KB", row["size"].as_f64().unwrap_or(0.0) / 1024.0),
             _ => str_of(row, "transport").to_string(),
         };
@@ -708,17 +715,17 @@ impl App {
                     col = col
                         .push(t(str_of(row, "summary"), 12.0, 21.6).color(p.muted))
                         .push(gap(8.0))
-                        .push(text_button(p, "阅读技能 ↗", Some(m(Msg::Skill(str_of(row, "slug").to_string(), name.to_string())))));
+                        .push(text_button(p, crate::i18n::tr("阅读技能 ↗"), Some(m(Msg::Skill(str_of(row, "slug").to_string(), name.to_string())))));
                 }
                 _ => {
                     let status = match str_of(row, "status") {
-                        "connected" => "已连接",
-                        "disabled" => "已停用",
-                        "error" => "连接失败",
-                        "connecting" => "连接中",
-                        _ => "未连接",
+                        "connected" => crate::i18n::tr("已连接"),
+                        "disabled" => crate::i18n::tr("已停用"),
+                        "error" => crate::i18n::tr("连接失败"),
+                        "connecting" => crate::i18n::tr("连接中"),
+                        _ => crate::i18n::tr("未连接"),
                     };
-                    col = col.push(t(format!("{status} · {} 个工具", row["tools"].as_i64().unwrap_or(0)), 12.0, 21.6).color(p.muted));
+                    col = col.push(t(localized!("{status} · {} 个工具", "{status} · Tools: {}", "{status} · ツール {} 件", "{status} · Инструментов: {}", row["tools"].as_i64().unwrap_or(0)), 12.0, 21.6).color(p.muted));
                 }
             }
         }
@@ -729,7 +736,7 @@ impl App {
         let p = self.pal;
         match md {
             Some(md) => markdown::view_with(md.items(), md_settings(p), &self.viewer),
-            None => empty(p, error.unwrap_or("读取中…"), error.is_some()),
+            None => empty(p, error.unwrap_or(crate::i18n::tr("读取中…")), error.is_some()),
         }
     }
 
@@ -748,7 +755,7 @@ impl App {
                 .style(editor_style(p)),
         )
         .style(boxed(Some(p.surface), Some(p.line), 5.0));
-        let tags = text_input("多个标签用逗号分隔", &e.tags)
+        let tags = text_input(crate::i18n::tr("多个标签用逗号分隔"), &e.tags)
             .on_input(|s| m(Msg::MemoryTags(s)))
             .on_submit(m(Msg::SaveMemory))
             .size(12)
@@ -756,13 +763,13 @@ impl App {
             .font(MONO)
             .style(field_input(p));
         let mut col = column![
-            t("内容", 11.0, 17.6).color(p.ink),
+            t(crate::i18n::tr("内容"), 11.0, 17.6).color(p.ink),
             gap(7.0),
             editor,
             gap(6.0),
             row![space::horizontal(), t(format!("{count} / {MEMORY_MAX}"), 10.0, 16.0).font(MONO).color(p.muted)],
             gap(14.0),
-            t("标签", 11.0, 17.6).color(p.ink),
+            t(crate::i18n::tr("标签"), 11.0, 17.6).color(p.ink),
             gap(7.0),
             tags,
         ];
@@ -774,8 +781,8 @@ impl App {
             .push(
                 row![
                     space::horizontal(),
-                    secondary(p, "取消", idle.then(|| m(Msg::BackToMemory))),
-                    primary(p, if e.busy { "保存中…" } else { "保存修改" }, (idle && count > 0).then(|| m(Msg::SaveMemory))),
+                    secondary(p, crate::i18n::tr("取消"), idle.then(|| m(Msg::BackToMemory))),
+                    primary(p, if e.busy { crate::i18n::tr("保存中…") } else { crate::i18n::tr("保存修改") }, (idle && count > 0).then(|| m(Msg::SaveMemory))),
                 ]
                 .spacing(10),
             )
@@ -797,7 +804,7 @@ impl App {
                 .into()
         };
         let tabs = column![
-            row![tab(Pane::Connection, "模型与连接"), tab(Pane::Appearance, "外观与调色板")].spacing(8),
+            row![tab(Pane::Connection, crate::i18n::tr("模型与连接")), tab(Pane::Appearance, crate::i18n::tr("外观与调色板")), tab(Pane::Language, crate::i18n::tr("语言"))].spacing(8),
             gap(13.0),
             hline(p.line),
             gap(22.0),
@@ -805,6 +812,21 @@ impl App {
         let pane = match s.pane {
             Pane::Connection => self.connection_pane(s),
             Pane::Appearance => self.appearance_pane(s),
+            Pane::Language => {
+                let mut choices = Column::new().spacing(8)
+                    .push(t(crate::i18n::tr("界面语言"), 12.0, 19.2).color(p.muted));
+                for (code, name) in crate::i18n::LANGUAGES {
+                    let active = crate::i18n::language() == code;
+                    choices = choices.push(button(t(name, 13.0, 21.0))
+                        .width(Fill).padding([10, 14])
+                        .style(if active {
+                            bstyle(p, Some(p.accent_soft), Some(p.accent_soft), p.accent, p.accent, None, 6.0)
+                        } else {
+                            bstyle(p, None, Some(p.hover), p.ink, p.ink, None, 6.0)
+                        }).on_press(m(Msg::Language(code))));
+                }
+                choices.into()
+            },
         };
         column![tabs, pane].into()
     }
@@ -812,7 +834,7 @@ impl App {
     fn connection_pane<'a>(&'a self, s: &'a Settings) -> El<'a> {
         let p = self.pal;
         if !s.loaded {
-            return empty(p, s.error.as_deref().unwrap_or("读取中…"), s.error.is_some());
+            return empty(p, s.error.as_deref().unwrap_or(crate::i18n::tr("读取中…")), s.error.is_some());
         }
         let input = |placeholder: &str, value: &'a str, f: Field| {
             text_input(placeholder, value)
@@ -825,18 +847,18 @@ impl App {
         };
         let field = |label: &'static str, body: El<'a>| -> El<'a> { column![t(label, 11.0, 17.6).color(p.ink), gap(7.0), body].width(Fill).into() };
 
-        let key_hint = if s.has_key { "已配置 · 留空保留原 Key" } else { "输入 Key（仅保存在本机）" };
+        let key_hint = if s.has_key { crate::i18n::tr("已配置 · 留空保留原 Key") } else { crate::i18n::tr("输入 Key（仅保存在本机）") };
         let check = container(if s.clear_key { ico_w("check", p.button_text, 10.0, 2.2) } else { Space::new().into() })
             .center(13)
             .style(boxed(Some(if s.clear_key { p.accent } else { p.surface }), Some(if s.clear_key { p.accent } else { p.line }), 3.0));
-        let clear = button(row![check, t("无 Key / 清除已保存 Key", 11.0, 17.6).color(p.muted)].spacing(8).align_y(Alignment::Center))
+        let clear = button(row![check, t(crate::i18n::tr("无 Key / 清除已保存 Key"), 11.0, 17.6).color(p.muted)].spacing(8).align_y(Alignment::Center))
             .padding([2, 0])
             .style(bstyle(p, None, None, p.muted, p.ink, None, 0.0))
             .on_press(m(Msg::ClearKey));
         let key = column![input(key_hint, &s.api_key, Field::ApiKey).secure(true), gap(8.0), clear];
 
-        let fetch = secondary(p, if s.fetching { "拉取中…" } else { "拉取模型" }, (!s.fetching).then(|| m(Msg::FetchModels)));
-        let mut model = column![row![input("模型 ID", &s.model, Field::Model).width(Fill), fetch].spacing(9).align_y(Alignment::Center)];
+        let fetch = secondary(p, if s.fetching { crate::i18n::tr("拉取中…") } else { crate::i18n::tr("拉取模型") }, (!s.fetching).then(|| m(Msg::FetchModels)));
+        let mut model = column![row![input(crate::i18n::tr("模型 ID"), &s.model, Field::Model).width(Fill), fetch].spacing(9).align_y(Alignment::Center)];
         if !s.models.is_empty() {
             let chips: Vec<El<'a>> = s
                 .models
@@ -857,16 +879,16 @@ impl App {
         }
 
         let temperature: El<'a> = if is_claude(&s.model) {
-            text_input("", "自动（Claude）").size(12).padding([10, 12]).font(MONO).style(field_input(p)).into()
+            text_input("", crate::i18n::tr("自动（Claude）")).size(12).padding([10, 12]).font(MONO).style(field_input(p)).into()
         } else {
             input("0.7", &s.temperature, Field::Temperature).into()
         };
         let grid = column![
-            field("API Base URL", input("https://api.example.com/v1", &s.base_url, Field::BaseUrl).into()),
-            field("API Key", key.into()),
-            field("模型 ID", model.into()),
-            row![field("温度（0–2）", temperature), field("输出上限", input("4096", &s.max_tokens, Field::MaxTokens).into())].spacing(18),
-            field("工作目录", input("~/project", &s.workspace, Field::Workspace).into()),
+            field(crate::i18n::tr("API Base URL"), input("https://api.example.com/v1", &s.base_url, Field::BaseUrl).into()),
+            field(crate::i18n::tr("API Key"), key.into()),
+            field(crate::i18n::tr("模型 ID"), model.into()),
+            row![field(crate::i18n::tr("温度（0–2）"), temperature), field(crate::i18n::tr("输出上限"), input("4096", &s.max_tokens, Field::MaxTokens).into())].spacing(18),
+            field(crate::i18n::tr("工作目录"), input("~/project", &s.workspace, Field::Workspace).into()),
             container(t(s.status.as_str(), 11.0, 17.6).color(p.muted)).height(Length::Fixed(18.0)),
         ]
         .spacing(21);
@@ -874,12 +896,12 @@ impl App {
         column![
             grid,
             gap(20.0),
-            t("兼容 OpenAI 接口。模型连接与 Key 保存到本机私有配置；工作目录仅本次生效。", 10.0, 16.0).color(p.muted),
+            t(crate::i18n::tr("兼容 OpenAI 接口。模型连接与 Key 保存到本机私有配置；工作目录仅本次生效。"), 10.0, 16.0).color(p.muted),
             gap(4.0),
             row![
                 space::horizontal(),
-                secondary(p, "MCP 连接", Some(m(Msg::Catalog(Kind::Mcp)))),
-                primary(p, if s.saving { "保存中…" } else { "保存并切换" }, (!busy).then(|| m(Msg::SaveSettings))),
+                secondary(p, crate::i18n::tr("MCP 连接"), Some(m(Msg::Catalog(Kind::Mcp)))),
+                primary(p, if s.saving { crate::i18n::tr("保存中…") } else { crate::i18n::tr("保存并切换") }, (!busy).then(|| m(Msg::SaveSettings))),
             ]
             .spacing(10),
         ]
@@ -889,16 +911,16 @@ impl App {
     fn appearance_pane<'a>(&'a self, s: &'a Settings) -> El<'a> {
         match s.palette.as_deref() {
             Some(pl) => self.palette_pane(pl),
-            None => empty(self.pal, "读取中…", false),
+            None => empty(self.pal, crate::i18n::tr("读取中…"), false),
         }
     }
 
     fn commands_body<'a>(&'a self, query: &'a str) -> El<'a> {
         let p = self.pal;
-        let mut col = Column::new().push(self.search_box("输入命令或会话名称…".into(), query, true)).push(gap(20.0));
+        let mut col = Column::new().push(self.search_box(crate::i18n::tr("输入命令或会话名称…").into(), query, true)).push(gap(20.0));
         let rows = self.command_matches(query);
         if rows.is_empty() {
-            return col.push(empty(p, "没有匹配的结果", false)).into();
+            return col.push(empty(p, crate::i18n::tr("没有匹配的结果"), false)).into();
         }
         for (icon, title, key, msg) in rows {
             col = col.push(

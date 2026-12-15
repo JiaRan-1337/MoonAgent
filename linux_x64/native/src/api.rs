@@ -22,16 +22,16 @@ impl Client {
     /// 优先用启动参数；没有就读运行中服务写下的 instance.json。
     pub fn discover() -> Result<Self, String> {
         if let Some(arg) = std::env::args().nth(1) {
-            return Self::from_url(&arg).ok_or_else(|| "启动参数不是有效的工作台地址".to_string());
+            return Self::from_url(&arg).ok_or_else(|| crate::i18n::tr("启动参数不是有效的工作台地址").to_string());
         }
         Self::from_instance_file()
     }
 
     pub fn from_instance_file() -> Result<Self, String> {
         let raw = std::fs::read_to_string(runtime_dir().join("instance.json"))
-            .map_err(|e| format!("没找到运行中的OpenMoon服务（{e}）。先用桌面入口启动一次。"))?;
-        let v: Value = serde_json::from_str(&raw).map_err(|e| format!("instance.json 损坏：{e}"))?;
-        Self::from_url(v["url"].as_str().unwrap_or("")).ok_or_else(|| "instance.json 里的地址无效".to_string())
+            .map_err(|e| localized!("没找到运行中的OpenMoon服务（{e}）。先用桌面入口启动一次。", "OpenMoon isn’t running ({e}). Start it from the desktop first.", "OpenMoon が起動していません（{e}）。デスクトップから起動してください。", "Служба OpenMoon не найдена ({e}). Запустите приложение с рабочего стола."))?;
+        let v: Value = serde_json::from_str(&raw).map_err(|e| localized!("instance.json 损坏：{e}", "Invalid instance.json: {e}", "instance.json を読み取れません：{e}", "Ошибка чтения instance.json: {e}"))?;
+        Self::from_url(v["url"].as_str().unwrap_or("")).ok_or_else(|| crate::i18n::tr("instance.json 里的地址无效").to_string())
     }
 
     fn agent(read_timeout: u64) -> ureq::Agent {
@@ -56,7 +56,7 @@ impl Client {
             .set("Authorization", &self.auth())
             .call();
         match resp {
-            Ok(r) => serde_json::from_reader(r.into_reader()).map_err(|e| format!("状态解析失败：{e}")),
+            Ok(r) => serde_json::from_reader(r.into_reader()).map_err(|e| localized!("状态解析失败：{e}", "Can’t read workspace state: {e}", "状態を読み取れません：{e}", "Не удалось прочитать состояние: {e}")),
             Err(e) => Err(describe(e)),
         }
     }
@@ -108,7 +108,7 @@ pub fn home() -> PathBuf {
 
 fn read(resp: Result<ureq::Response, ureq::Error>) -> Result<Value, String> {
     match resp {
-        Ok(r) => serde_json::from_reader(r.into_reader()).map_err(|e| format!("响应解析失败：{e}")),
+        Ok(r) => serde_json::from_reader(r.into_reader()).map_err(|e| localized!("响应解析失败：{e}", "Can’t read response: {e}", "応答を読み取れません：{e}", "Не удалось прочитать ответ: {e}")),
         Err(e) => Err(describe(e)),
     }
 }
@@ -117,9 +117,9 @@ fn describe(e: ureq::Error) -> String {
     match e {
         ureq::Error::Status(code, r) => serde_json::from_reader::<_, Value>(r.into_reader())
             .ok()
-            .and_then(|v| v["error"].as_str().map(str::to_string))
-            .unwrap_or_else(|| format!("服务返回 HTTP {code}")),
-        ureq::Error::Transport(t) => format!("连不上本机服务：{t}"),
+            .and_then(|v| v["error"].as_str().map(|s| crate::i18n::tr(s).to_owned()))
+            .unwrap_or_else(|| localized!("服务返回 HTTP {code}", "Service returned HTTP {code}", "サービスから HTTP {code} が返されました", "Ответ службы: HTTP {code}")),
+        ureq::Error::Transport(t) => localized!("连不上本机服务：{t}", "Local service unavailable: {t}", "ローカルサービスに接続できません：{t}", "Нет связи с локальной службой: {t}"),
     }
 }
 
@@ -216,7 +216,7 @@ impl Session {
     fn from_value(v: &Value) -> Option<Self> {
         Some(Self {
             path: v["path"].as_str()?.to_string(),
-            title: v["title"].as_str().filter(|t| !t.trim().is_empty()).unwrap_or("未命名对话").to_string(),
+            title: v["title"].as_str().filter(|t| !t.trim().is_empty()).unwrap_or(crate::i18n::tr("未命名对话")).to_string(),
             turns: v["turns"].as_i64().unwrap_or(0),
             saved_at: v["saved_at"].as_f64().unwrap_or(0.0),
         })

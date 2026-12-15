@@ -296,7 +296,7 @@ fn date_label(ts: f64) -> String {
     let mp = (5 * doy + 2) / 153;
     let d = doy - (153 * mp + 2) / 5 + 1;
     let m = if mp < 10 { mp + 3 } else { mp - 9 };
-    format!("{m:02}/{d:02}")
+    if crate::i18n::language() == "ru" { format!("{d:02}.{m:02}") } else { format!("{m:02}/{d:02}") }
 }
 
 pub fn short_path(p: &str) -> String {
@@ -374,7 +374,7 @@ impl<'a> markdown::Viewer<'a, Message> for MdViewer {
             row![
                 t(language.unwrap_or(""), 10.0, 16.0).font(MONO).color(p.muted),
                 space::horizontal(),
-                button(t("复制", 10.0, 15.0))
+                button(t(crate::i18n::tr("复制"), 10.0, 15.0))
                     .padding([4, 7])
                     .style(ghost(p, p.muted, 3.0))
                     .on_press(Message::Copy(code.to_string())),
@@ -480,11 +480,11 @@ impl App {
             column![
                 orbit(p, &self.orbit),
                 gap(16.0),
-                t("连不上OpenMoon服务", 23.0, 33.0).font(MEDIUM).color(p.ink),
+                t(crate::i18n::tr("连不上OpenMoon服务"), 23.0, 33.0).font(MEDIUM).color(p.ink),
                 gap(10.0),
                 t(err, 12.0, 19.2).color(p.muted),
                 gap(20.0),
-                button(t("重试", 12.0, 19.2))
+                button(t(crate::i18n::tr("重试"), 12.0, 19.2))
                     .padding([9, 18])
                     .style(bstyle(p, Some(p.accent), Some(brighten(p.accent, 1.15)), p.button_text, p.button_text, None, 6.0))
                     .on_press(Message::Retry),
@@ -544,7 +544,7 @@ impl App {
         let new_chat = button(
             row![
                 ico("plus", p.accent, 17.0),
-                t("新对话", 14.0, 22.4).font(MEDIUM),
+                t(crate::i18n::tr("新对话"), 14.0, 22.4).font(MEDIUM),
                 space::horizontal(),
                 t("⌘ N", 10.0, 16.0).color(p.muted)
             ]
@@ -566,7 +566,7 @@ impl App {
         let search = button(
             row![
                 ico("search", p.muted, 16.0),
-                t("搜索与命令", 12.0, 19.2),
+                t(crate::i18n::tr("搜索与命令"), 12.0, 19.2),
                 space::horizontal(),
                 t("⌘ K", 10.0, 16.0).color(p.muted)
             ]
@@ -579,7 +579,7 @@ impl App {
         .on_press(Message::Modal(ModalMsg::Commands));
         let label = container(
             row![
-                t("会话", 11.0, 17.6).color(p.muted),
+                t(crate::i18n::tr("会话"), 11.0, 17.6).color(p.muted),
                 space::horizontal(),
                 icon_button(p, "activity", 16.0, 27.0, Some(Message::RefreshSessions))
             ]
@@ -587,7 +587,7 @@ impl App {
         )
         .padding(pad(23.0, 10.0, 8.0, 10.0));
         let query = container(column![
-            text_input("查找会话…", &self.session_query)
+            text_input(crate::i18n::tr("查找会话…"), &self.session_query)
                 .id(Id::new(SESSION_SEARCH))
                 .on_input(Message::SessionQuery)
                 .size(12)
@@ -607,7 +607,7 @@ impl App {
             .map(|s| self.session_row(s))
             .collect();
         let list: El<'_> = if rows.is_empty() {
-            container(t(if self.sessions.is_empty() { "还没有保存的会话" } else { "没有匹配的会话" }, 11.0, 17.6).color(p.muted))
+            container(t(if self.sessions.is_empty() { crate::i18n::tr("还没有保存的会话") } else { crate::i18n::tr("没有匹配的会话") }, 11.0, 17.6).color(p.muted))
                 .padding([8, 13])
                 .height(Fill)
                 .into()
@@ -629,16 +629,16 @@ impl App {
             gap(12.0),
             hline(line),
             gap(16.0),
-            lib("tool", "工具", true, Message::Modal(ModalMsg::Catalog(Kind::Tools))),
-            lib("book", "技能", false, Message::Modal(ModalMsg::Catalog(Kind::Skills))),
-            lib("memory", "记忆", false, Message::Modal(ModalMsg::Catalog(Kind::Memory))),
+            lib("tool", crate::i18n::tr("工具"), true, Message::Modal(ModalMsg::Catalog(Kind::Tools))),
+            lib("book", crate::i18n::tr("技能"), false, Message::Modal(ModalMsg::Catalog(Kind::Skills))),
+            lib("memory", crate::i18n::tr("记忆"), false, Message::Modal(ModalMsg::Catalog(Kind::Memory))),
             gap(16.0),
         ];
         let bottom = column![
             hline(line),
             container(
                 row![
-                    button(row![ico("sliders", p.muted, 17.0), t("设置", 12.0, 19.2)].spacing(12).align_y(Alignment::Center))
+                    button(row![ico("sliders", p.muted, 17.0), t(crate::i18n::tr("设置"), 12.0, 19.2)].spacing(12).align_y(Alignment::Center))
                         .padding([7, 10])
                         .style(ghost(p, p.ink, 5.0))
                         .on_press(Message::Modal(ModalMsg::Settings(Pane::Connection))),
@@ -675,7 +675,7 @@ impl App {
         if let Some((path, draft)) = &self.renaming {
             if path == &s.path {
                 return container(
-                    text_input("会话标题", draft)
+                    text_input(crate::i18n::tr("会话标题"), draft)
                         .id(Id::new(RENAME))
                         .on_input(Message::RenameDraft)
                         .on_submit(Message::CommitRename)
@@ -691,12 +691,12 @@ impl App {
         if self.deleting.as_deref() == Some(s.path.as_str()) {
             return container(
                 column![
-                    t(format!("删除「{}」？", clip(&s.title, 18)), 12.0, 19.2).color(p.ink),
+                    t(localized!("删除「{}」？", "Delete “{}”?", "「{}」を削除しますか？", "Удалить «{}»?", clip(&s.title, 18)), 12.0, 19.2).color(p.ink),
                     gap(8.0),
                     row![
                         space::horizontal(),
-                        button(t("取消", 11.0, 17.6)).padding([4, 10]).style(ghost(p, p.muted, 5.0)).on_press(Message::Dismiss),
-                        button(t("删除", 11.0, 17.6))
+                        button(t(crate::i18n::tr("取消"), 11.0, 17.6)).padding([4, 10]).style(ghost(p, p.muted, 5.0)).on_press(Message::Dismiss),
+                        button(t(crate::i18n::tr("删除"), 11.0, 17.6))
                             .padding([4, 10])
                             .style(bstyle(p, Some(p.error), Some(brighten(p.error, 1.1)), p.paper, p.paper, None, 5.0))
                             .on_press(Message::Delete(s.path.clone())),
@@ -713,7 +713,7 @@ impl App {
         let label = column![
             t(clip(&s.title, 24), 12.0, 19.2).color(p.ink).wrapping(text::Wrapping::None),
             gap(4.0),
-            t(format!("{} · {} 轮对话", date_label(s.saved_at), s.turns), 10.0, 16.0).color(p.muted),
+            t(localized!("{} · {} 轮对话", "{} · Turns: {}", "{} · {} 往復", "{} · Обменов: {}", date_label(s.saved_at), s.turns), 10.0, 16.0).color(p.muted),
         ];
         let base = button(label)
             .width(Fill)
@@ -723,8 +723,8 @@ impl App {
         let menu_open = self.session_menu.as_deref() == Some(s.path.as_str());
         let menu = menu_open.then(|| -> El<'a> {
             container(column![
-                menu_item(p, "重命名", false, None, Message::StartRename(s.path.clone(), s.title.clone())),
-                menu_item(p, "删除", false, Some(p.error), Message::AskDelete(s.path.clone())),
+                menu_item(p, crate::i18n::tr("重命名"), false, None, Message::StartRename(s.path.clone(), s.title.clone())),
+                menu_item(p, crate::i18n::tr("删除"), false, Some(p.error), Message::AskDelete(s.path.clone())),
             ])
             .padding(5)
             .width(156)
@@ -785,18 +785,18 @@ impl App {
 
     fn topbar(&self, m: &Metrics) -> El<'_> {
         let p = self.pal;
-        let title = if self.snap.title.is_empty() { "新对话".to_string() } else { clip(&self.snap.title, 60) };
+        let title = if self.snap.title.is_empty() { crate::i18n::tr("新对话").to_string() } else { clip(crate::i18n::title(&self.snap.title), 60) };
         let sub = if self.snap.demo {
-            "本地工作台 · 离线预览"
+            crate::i18n::tr("本地工作台 · 离线预览")
         } else if self.snap.busy {
-            "正在运行"
+            crate::i18n::tr("正在运行")
         } else {
-            "本地工作台"
+            crate::i18n::tr("本地工作台")
         };
         let mut actions = row![].spacing(if m.mobile { 1 } else { 5 }).align_y(Alignment::Center);
         if self.snap.demo {
             actions = actions.push(
-                container(container(t("离线预览", 9.0, 14.4).color(p.muted)).padding([4, 8]).style(boxed(None, Some(p.line), 4.0)))
+                container(container(t(crate::i18n::tr("离线预览"), 9.0, 14.4).color(p.muted)).padding([4, 8]).style(boxed(None, Some(p.line), 4.0)))
                     .padding(pad(0.0, 7.0, 0.0, 0.0)),
             );
         }
@@ -804,7 +804,7 @@ impl App {
         let (ifg, ibg) = if expanded { (p.accent, Some(p.accent_soft)) } else { (p.muted, None) };
         let mut toggle_row = row![ico("terminal", ifg, 16.0)].spacing(8).align_y(Alignment::Center);
         if !m.mobile {
-            toggle_row = toggle_row.push(t("工作区", 12.0, 19.2));
+            toggle_row = toggle_row.push(t(crate::i18n::tr("工作区"), 12.0, 19.2));
         }
         actions = actions
             .push(icon_button(p, "search", 19.0, 34.0, Some(Message::Find)))
@@ -846,14 +846,14 @@ impl App {
                 container(
                     row![
                         ico("search", p.muted, 15.0),
-                        text_input("查找当前对话…", q)
+                        text_input(crate::i18n::tr("查找当前对话…"), q)
                             .id(Id::new(FIND))
                             .on_input(Message::FindQuery)
                             .size(11)
                             .line_height(LineHeight::Absolute(17.6.into()))
                             .padding(0)
                             .style(plain_input(p)),
-                        t(if q.trim().is_empty() { String::new() } else { format!("{hits} 条") }, 10.0, 16.0).color(p.muted),
+                        t(if q.trim().is_empty() { String::new() } else { localized!("{hits} 条", "Matches: {hits}", "{hits} 件", "Найдено: {hits}") }, 10.0, 16.0).color(p.muted),
                         icon_button(p, "close", 16.0, 27.0, Some(Message::Find)),
                     ]
                     .spacing(10)
@@ -867,7 +867,7 @@ impl App {
         if !self.stick {
             transcript = transcript.push(
                 container(
-                    button(t("↓ 回到最新", 10.0, 16.0).color(p.ink))
+                    button(t(crate::i18n::tr("↓ 回到最新"), 10.0, 16.0).color(p.ink))
                         .padding([6, 14])
                         .style({
                             let base = bstyle(p, Some(alpha(p.surface, p.surface_op)), Some(p.hover), p.ink, p.ink, Some(p.line55()), 20.0);
@@ -901,7 +901,7 @@ impl App {
                 column![
                     orbit(p, &self.orbit),
                     gap(16.0),
-                    t("从这里开始。", if m.mobile { 23.0 } else { 26.0 }, 37.6).font(MEDIUM).color(p.ink),
+                    t(crate::i18n::tr("从这里开始。"), if m.mobile { 23.0 } else { 26.0 }, 37.6).font(MEDIUM).color(p.ink),
                     gap(10.0),
                     t(short_path(&self.snap.workspace), if m.mobile { 10.0 } else { 11.0 }, 14.5).font(MONO).color(p.muted),
                 ]
@@ -916,7 +916,7 @@ impl App {
         if start > 0 {
             col = col.push(
                 container(
-                    button(t(format!("显示更早的 {} 条", start.min(PAGE)), 11.0, 17.6))
+                    button(t(localized!("显示更早的 {} 条", "Show earlier messages ({})", "前の {} 件を表示", "Показать предыдущие сообщения ({})", start.min(PAGE)), 11.0, 17.6))
                         .padding([6, 14])
                         .style(bstyle(p, None, Some(p.hover), p.muted, p.ink, Some(p.line55()), 20.0))
                         .on_press(Message::More),
@@ -926,11 +926,11 @@ impl App {
             col = col.push(gap(22.0));
         }
         if let Some(err) = self.snap.error.as_ref().filter(|e| !e.trim().is_empty()) {
-            col = col.push(notice(p, &format!("初始化失败：{err}"), true)).push(gap(16.0));
+            col = col.push(notice(p, &localized!("初始化失败：{err}", "Couldn’t start: {err}", "初期化に失敗しました：{err}", "Ошибка запуска: {err}"), true)).push(gap(16.0));
         }
         if !self.online {
             if let Some(reason) = &self.offline_reason {
-                col = col.push(notice(p, &format!("连接已断开，正在重连。{reason}"), true)).push(gap(16.0));
+                col = col.push(notice(p, &localized!("连接已断开，正在重连。{reason}", "Connection lost. Reconnecting… {reason}", "接続が切れました。再接続中です。{reason}", "Связь потеряна. Восстанавливаем соединение… {reason}"), true)).push(gap(16.0));
             }
         }
         let needle = self.find.as_ref().map(|q| q.trim().to_lowercase()).filter(|q| !q.is_empty());
@@ -963,18 +963,18 @@ impl App {
         let avatar: El<'a> = if assistant {
             container(ico_sq("moon", p.accent, 15.0)).center(23).style(boxed(Some(p.accent_soft), None, 7.0)).into()
         } else {
-            container(t("你", 10.0, 16.0).color(p.ink)).center(23).style(boxed(Some(p.hover), None, 7.0)).into()
+            container(t(crate::i18n::tr("你"), 10.0, 16.0).color(p.ink)).center(23).style(boxed(Some(p.hover), None, 7.0)).into()
         };
         let mut header = row![
             container(avatar).padding(pad(0.0, 1.0, 0.0, 0.0)),
-            t(if assistant { "OpenMoon" } else { "你" }, 12.0, 19.2).font(BOLD).color(p.ink),
+            t(if assistant { "OpenMoon" } else { crate::i18n::tr("你") }, 12.0, 19.2).font(BOLD).color(p.ink),
             t(time_label(item.time), 10.0, 16.0).color(p.muted),
         ]
         .spacing(8)
         .align_y(Alignment::Center)
         .height(23);
         if item.interjection {
-            header = header.push(t("插话", 11.0, 17.6).color(p.muted));
+            header = header.push(t(crate::i18n::tr("插话"), 11.0, 17.6).color(p.muted));
         }
         let body: El<'a> = if assistant {
             let inner: El<'a> = match self.md.get(&item.id) {
@@ -1031,19 +1031,19 @@ impl App {
         let ready = self.snap.ready && self.online;
         let error = self.snap.error.as_ref().is_some_and(|e| !e.trim().is_empty()) || !self.online;
         let status = if self.snap.error.as_ref().is_some_and(|e| !e.trim().is_empty()) {
-            "初始化失败".to_string()
+            crate::i18n::tr("初始化失败").to_string()
         } else if !self.online {
-            "连接已断开".to_string()
+            crate::i18n::tr("连接已断开").to_string()
         } else if !self.snap.ready {
-            "连接工具…".to_string()
+            crate::i18n::tr("连接工具…").to_string()
         } else if self.snap.permission.is_some() {
-            "等待确认".to_string()
+            crate::i18n::tr("等待确认").to_string()
         } else if self.snap.pending > 0 {
-            format!("插话已排队 · {}", self.snap.pending)
+            localized!("插话已排队 · {}", "Follow-ups queued: {}", "送信待ちの追記：{} 件", "В очереди: {}", self.snap.pending)
         } else if busy {
-            "正在处理".to_string()
+            crate::i18n::tr("正在处理").to_string()
         } else {
-            "就绪".to_string()
+            crate::i18n::tr("就绪").to_string()
         };
         let mut meta = Vec::new();
         if busy && self.snap.started > 0.0 {
@@ -1065,7 +1065,7 @@ impl App {
 
         let editor = text_editor(&self.composer)
             .id(Id::new(COMPOSER))
-            .placeholder(if busy { "继续输入，插话给OpenMoon…" } else { "输入消息…" })
+            .placeholder(if busy { crate::i18n::tr("继续输入，插话给OpenMoon…") } else { crate::i18n::tr("输入消息…") })
             .on_action(Message::Edit)
             .key_binding(|kp| {
                 if !matches!(kp.status, text_editor::Status::Focused { .. }) {
@@ -1088,9 +1088,9 @@ impl App {
             .style(editor_style(p));
 
         let mode = match self.snap.execution_permission.as_str() {
-            "allow" => "全部允许",
+            "allow" => crate::i18n::tr("全部允许"),
             "root" => "root",
-            _ => "需批准",
+            _ => crate::i18n::tr("需批准"),
         };
         let chev = |up: bool| ico_w(if up { "chev-up" } else { "chev-down" }, p.muted, 12.0, 1.8);
         let model = button(
@@ -1111,8 +1111,8 @@ impl App {
         let current = if self.snap.execution_permission.is_empty() { "ask" } else { self.snap.execution_permission.as_str() };
         let menu = mode_open.then(|| -> El<'_> {
             container(column![
-                menu_item(p, "需批准", current == "ask", None, Message::SetMode("ask")),
-                menu_item(p, "全部允许", current == "allow", None, Message::SetMode("allow")),
+                menu_item(p, crate::i18n::tr("需批准"), current == "ask", None, Message::SetMode("ask")),
+                menu_item(p, crate::i18n::tr("全部允许"), current == "allow", None, Message::SetMode("allow")),
                 menu_item(p, "root", current == "root", None, Message::SetMode("root")),
             ])
             .padding(5)
@@ -1139,7 +1139,7 @@ impl App {
         .align_y(Alignment::Center)
         .height(31);
         if !m.mobile && self.win.width > 480.0 {
-            toolbar = toolbar.push(container(t("Enter 发送", 9.0, 14.4).color(p.muted)).padding(pad(0.0, 8.0, 0.0, 0.0)));
+            toolbar = toolbar.push(container(t(crate::i18n::tr("Enter 发送"), 9.0, 14.4).color(p.muted)).padding(pad(0.0, 8.0, 0.0, 0.0)));
         }
         if busy {
             toolbar = toolbar.push(
@@ -1190,7 +1190,7 @@ impl App {
             .style(ghost_fg(p, p.muted, p.ink, 2.0))
             .on_press(Message::FilesTab),
             space::horizontal(),
-            t("Shift + Enter 换行", 9.0, 14.4).color(p.muted),
+            t(crate::i18n::tr("Shift + Enter 换行"), 9.0, 14.4).color(p.muted),
         ]
         .align_y(Alignment::Center)
         .padding(pad(9.0, 2.0, 0.0, 2.0));
@@ -1226,7 +1226,7 @@ impl App {
         };
         let header = container(
             row![
-                row![tab("执行记录", Some(tools.to_string()), Tab::Activity), tab("文件", None, Tab::Files)].spacing(4).width(Fill),
+                row![tab(crate::i18n::tr("执行记录"), Some(tools.to_string()), Tab::Activity), tab(crate::i18n::tr("文件"), None, Tab::Files)].spacing(4).width(Fill),
                 hgap(12.0),
                 icon_button(p, "close", 16.0, 27.0, Some(Message::ToggleInspector)),
             ]
@@ -1242,7 +1242,7 @@ impl App {
         let footer = container(
             row![
                 dot(p.success),
-                t("本机执行", 9.0, 14.4).color(p.muted),
+                t(crate::i18n::tr("本机执行"), 9.0, 14.4).color(p.muted),
                 space::horizontal(),
                 button(t("MCP ↗", 9.0, 14.4)).padding([4, 6]).style(ghost(p, p.muted, 4.0)).on_press(Message::Modal(ModalMsg::Catalog(Kind::Mcp))),
             ]
@@ -1271,7 +1271,7 @@ impl App {
         let done = tools.iter().filter(|i| i.status == "done" || i.status == "history").count();
         let mut col = Column::new().push(
             row![
-                t("本次会话", 10.0, 16.0).color(p.muted),
+                t(crate::i18n::tr("本次会话"), 10.0, 16.0).color(p.muted),
                 space::horizontal(),
                 t(if tools.is_empty() { String::new() } else { format!("{done} / {}", tools.len()) }, 10.0, 16.0).font(MONO).color(p.muted),
             ]
@@ -1279,7 +1279,7 @@ impl App {
         );
         col = col.push(gap(21.0));
         if rows.is_empty() {
-            col = col.push(container(t("暂无执行记录", 12.0, 19.2).color(p.muted)).center_x(Fill).padding([24, 0]));
+            col = col.push(container(t(crate::i18n::tr("暂无执行记录"), 12.0, 19.2).color(p.muted)).center_x(Fill).padding([24, 0]));
         }
         let n = rows.len();
         for (i, item) in rows.into_iter().enumerate() {
@@ -1296,7 +1296,7 @@ impl App {
         if !self.activity_stick {
             s = s.push(
                 container(
-                    button(t("↓ 最新", 10.0, 16.0))
+                    button(t(crate::i18n::tr("↓ 最新"), 10.0, 16.0))
                         .padding([6, 14])
                         .style(bstyle(p, Some(alpha(p.surface, p.surface_op)), Some(p.hover), p.ink, p.ink, Some(p.line55()), 20.0))
                         .on_press(Message::ActivityBottom),
@@ -1326,7 +1326,7 @@ impl App {
         let marker = container(ico_sq(marker_icon, if error { p.error } else { p.success }, 12.0))
             .center(19)
             .style(boxed(Some(p.accent_soft), None, 9.5));
-        let name = if reasoning { "思考过程" } else { item.name.as_str() };
+        let name = if reasoning { crate::i18n::tr("思考过程") } else { item.name.as_str() };
         let summary = button(
             row![
                 t(name, 12.0, 21.6).font(MONO_BOLD).color(p.ink).width(Fill),
@@ -1369,31 +1369,31 @@ impl App {
                 let output = if !item.output.is_empty() {
                     head_text(&item.output, 12000).0
                 } else if item.status == "running" {
-                    "等待结果…".into()
+                    crate::i18n::tr("等待结果…").into()
                 } else {
-                    "无输出".into()
+                    crate::i18n::tr("无输出").into()
                 };
                 content = content
                     .push(gap(13.0))
-                    .push(label("参数"))
+                    .push(label(crate::i18n::tr("参数")))
                     .push(gap(7.0))
                     .push(pre(if args.is_empty() { "{}".into() } else { head_text(&args, 12000).0 }))
                     .push(gap(13.0))
-                    .push(label("返回"))
+                    .push(label(crate::i18n::tr("返回")))
                     .push(gap(7.0))
                     .push(pre(output))
                     .push(gap(13.0));
                 if item.truncated {
-                    content = content.push(t("显示前 120,000 字符。", 10.0, 16.0).color(p.muted));
+                    content = content.push(t(crate::i18n::tr("显示前 120,000 字符。"), 10.0, 16.0).color(p.muted));
                 }
             }
         }
         let status = match item.status.as_str() {
-            "done" => "完成",
-            "running" => "执行中",
-            "error" => "失败",
-            "cancelled" => "已取消",
-            "history" => "已归档",
+            "done" => crate::i18n::tr("完成"),
+            "running" => crate::i18n::tr("执行中"),
+            "error" => crate::i18n::tr("失败"),
+            "cancelled" => crate::i18n::tr("已取消"),
+            "history" => crate::i18n::tr("已归档"),
             _ => "",
         };
         let mut timing = time_label(item.time);
@@ -1410,7 +1410,7 @@ impl App {
     fn files_view(&self) -> El<'_> {
         let p = self.pal;
         let Some(b) = &self.browse else {
-            return container(t(self.browse_error.as_deref().unwrap_or("正在读取…"), 12.0, 19.2).color(p.muted))
+            return container(t(self.browse_error.as_deref().unwrap_or(crate::i18n::tr("正在读取…")), 12.0, 19.2).color(p.muted))
                 .padding([21, 20])
                 .into();
         };
@@ -1421,14 +1421,14 @@ impl App {
         ]
         .spacing(8)
         .align_y(Alignment::Center);
-        let use_dir = button(container(t(if b.current { "当前工作目录" } else { "设置为工作目录" }, 12.0, 17.0).font(MEDIUM)).center_x(Fill))
+        let use_dir = button(container(t(if b.current { crate::i18n::tr("当前工作目录") } else { crate::i18n::tr("设置为工作目录") }, 12.0, 17.0).font(MEDIUM)).center_x(Fill))
             .padding([9, 11])
             .width(Fill)
             .style(bstyle(p, Some(p.surface), Some(p.hover), p.muted, p.ink, Some(p.line), 7.0))
             .on_press_maybe((!b.current && !self.browse_busy).then_some(Message::UseDir));
         let mut list = Column::new();
         if b.entries.is_empty() {
-            list = list.push(container(t("目录为空", 12.0, 19.2).color(p.muted)).center_x(Fill).padding([24, 0]));
+            list = list.push(container(t(crate::i18n::tr("目录为空"), 12.0, 19.2).color(p.muted)).center_x(Fill).padding([24, 0]));
         }
         for e in &b.entries {
             let selected = self.preview.as_ref().is_some_and(|v| v.row == e.path);
@@ -1459,7 +1459,7 @@ impl App {
 
     fn preview_view<'a>(&'a self, v: &'a Preview) -> El<'a> {
         let p = self.pal;
-        let text_el: El<'a> = t(if v.text.is_empty() && !v.loaded { "正在读取…" } else if v.text.is_empty() { "（空文件）" } else { v.text.as_str() }, 11.0, 18.15)
+        let text_el: El<'a> = t(if v.text.is_empty() && !v.loaded { crate::i18n::tr("正在读取…") } else if v.text.is_empty() { crate::i18n::tr("（空文件）") } else { v.text.as_str() }, 11.0, 18.15)
             .font(MONO)
             .color(p.ink)
             .into();
@@ -1480,7 +1480,7 @@ impl App {
             gap(4.0),
             body,
             gap(4.0),
-            button(t("引用到输入框 ↗", 11.0, 17.6))
+            button(t(crate::i18n::tr("引用到输入框 ↗"), 11.0, 17.6))
                 .padding([4, 6])
                 .style(ghost(p, p.accent, 4.0))
                 .on_press_maybe(v.loaded.then(|| Message::Reference(v.path.clone()))),
@@ -1498,7 +1498,7 @@ impl App {
         let mut body = column![
             row![
                 container(ico("terminal", p.accent, 19.0)).center(42).style(boxed(None, Some(p.line), 9.0)),
-                column![spaced("执行确认", 9.0, 13.0, 1.6, UI, p.muted), gap(4.0), t(perm.action.as_str(), 17.0, 27.2).font(MEDIUM).color(p.ink)],
+                column![spaced(crate::i18n::tr("执行确认"), 9.0, 13.0, 1.6, UI, p.muted), gap(4.0), t(crate::i18n::tr(perm.action.as_str()), 17.0, 27.2).font(MEDIUM).color(p.ink)],
             ]
             .spacing(14)
             .align_y(Alignment::Center),
@@ -1513,8 +1513,8 @@ impl App {
             gap(15.0),
         ];
         if perm.root {
-            body = body.push(t("root 密码", 11.0, 17.6).color(p.muted)).push(gap(6.0)).push(
-                text_input("只用于这一次", &self.root_password)
+            body = body.push(t(crate::i18n::tr("root 密码"), 11.0, 17.6).color(p.muted)).push(gap(6.0)).push(
+                text_input(crate::i18n::tr("只用于这一次"), &self.root_password)
                     .id(Id::new(ROOT_PASSWORD))
                     .secure(true)
                     .on_input(Message::RootPassword)
@@ -1524,16 +1524,16 @@ impl App {
                     .style(field_input(p)),
             );
         } else {
-            body = body.push(t("仅批准这一次操作", 10.0, 16.0).color(p.muted));
+            body = body.push(t(crate::i18n::tr("仅批准这一次操作"), 10.0, 16.0).color(p.muted));
         }
         body = body.push(gap(24.0)).push(
             row![
                 space::horizontal(),
-                button(t("拒绝", 12.0, 19.2))
+                button(t(crate::i18n::tr("拒绝"), 12.0, 19.2))
                     .padding([10, 19])
                     .style(bstyle(p, Some(p.hover), Some(brighten(p.hover, 1.15)), p.ink, p.ink, Some(p.line), 6.0))
                     .on_press(Message::Permit(false)),
-                button(t(if perm.root { "以 root 执行" } else { "允许执行" }, 12.0, 19.2))
+                button(t(if perm.root { crate::i18n::tr("以 root 执行") } else { crate::i18n::tr("允许执行") }, 12.0, 19.2))
                     .padding([9, 18])
                     .style(bstyle(p, Some(p.accent), Some(brighten(p.accent, 1.15)), p.button_text, p.button_text, None, 6.0))
                     .on_press(if perm.root { Message::SubmitRoot } else { Message::Permit(true) }),

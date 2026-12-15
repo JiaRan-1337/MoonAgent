@@ -11,6 +11,8 @@
   <link rel="stylesheet" href="workbench.css">
   <link rel="stylesheet" href="aurora.css">
   <link rel="stylesheet" href="memory.css">
+  <script src="messages.js" defer></script>
+  <script src="locale.js" defer></script>
   <script src="appearance.js" defer></script>
   <script src="workbench.js" defer></script>
 </head>
@@ -100,7 +102,7 @@
     </div>
   </main>
 </div>
-<dialog id="modal" aria-labelledby="modal-title"><div class="modal-header"><div><span class="eyebrow" id="modal-eyebrow">WORKSPACE</span><h2 id="modal-title"></h2></div><button class="icon-button" data-action="close-modal" aria-label="关闭弹窗"><svg><use href="#i-close"/></svg></button></div><div id="modal-body"></div></dialog>
+<dialog id="modal" aria-labelledby="modal-title"><div class="modal-header"><div><h2 id="modal-title"></h2></div><button class="icon-button" data-action="close-modal" aria-label="关闭弹窗"><svg><use href="#i-close"/></svg></button></div><div id="modal-body"></div></dialog>
 <dialog id="permission-dialog" aria-labelledby="permission-title"><label id="root-password-row" hidden>root 密码<input id="root-password-input" type="password" autocomplete="current-password"></label><div class="permission-heading"><span class="permission-icon"><svg><use href="#i-terminal"/></svg></span><div><span class="eyebrow">执行确认</span><h2 id="permission-title"></h2></div></div><pre id="permission-detail"></pre><p class="permission-note" id="permission-note">仅批准这一次操作</p><div class="dialog-actions"><button class="secondary-button" id="permission-deny">拒绝</button><button class="primary-button" id="permission-allow">允许执行</button></div></dialog>
 <div class="toast-region" id="toasts" role="status" aria-live="polite"></div>
 </body>

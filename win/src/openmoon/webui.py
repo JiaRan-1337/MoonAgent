@@ -415,6 +415,12 @@ class Workbench:
                     self._memory_dirty = True
                 self.touch()
                 return {"ok": True, "memory": {**updated, "revision": memory_revision(updated)}}
+            if op == "language":
+                language = body.get("language")
+                if language not in ("zh-CN", "en", "ja", "ru"):
+                    raise ValueError("Invalid language")
+                self.preferences.update(language=language)
+                return {"ok": True}
             if op == "appearance":
                 from .workbench_settings import validate_appearance
 
@@ -866,8 +872,13 @@ class Handler(BaseHTTPRequestHandler):
             if not path.is_relative_to(ASSETS.resolve()) or not path.is_file():
                 self.reply({"error": "Not found"}, 404)
                 return
+            payload = path.read_bytes()
+            if name == "index.html":
+                language = self.server.workbench.preferences.data.get("language")
+                if language in ("en", "ja", "ru"):
+                    payload = payload.replace(b'lang="zh-CN"', f'lang="{language}"'.encode(), 1)
             self.reply(
-                path.read_bytes(), mime=mimetypes.guess_type(path)[0] or "application/octet-stream"
+                payload, mime=mimetypes.guess_type(path)[0] or "application/octet-stream"
             )
             return
         if not self.authorized():
