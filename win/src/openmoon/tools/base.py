@@ -15,6 +15,9 @@ class ToolError(Exception):
 class ToolResult:
     content: str
     is_error: bool = False
+    #: 进程退出码（只有真正跑过命令的工具有）。非 0 只是命令自己的退出状态，
+    #: 不是工具/拦截器出错——grep 没匹配、管道返回 1 都属正常。
+    exit_code: int | None = None
 
     def to_message_content(self) -> str:
         return self.content

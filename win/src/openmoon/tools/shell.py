@@ -243,7 +243,9 @@ def run_command(
         parts.append("[stderr]\n" + _truncate(proc.stderr.rstrip()))
     parts.append(f"[退出码 {proc.returncode}]")
     body = "\n".join(parts)
-    return ToolResult(body, is_error=proc.returncode != 0)
+    # 命令跑完了就不算工具错误：退出码非 0 是命令自己的结果（grep 无匹配、
+    # 测试失败、管道返回 1 都常见），正文里已经写着 [退出码 N]。
+    return ToolResult(body, exit_code=proc.returncode)
 
 
 def build_shell_tools() -> list[Tool]:
@@ -252,6 +254,7 @@ def build_shell_tools() -> list[Tool]:
             name="run_command",
             description=(
                 "所有普通命令走本地拦截器。先读回执首标记 interceptor_success/error 和输出；模型中断后核对回执，勿盲目重跑。"
+                "interceptor_error 只表示拦截器没把命令跑起来；命令跑完的退出码写在正文 [退出码 N]，非 0（grep 无匹配、测试失败等）是正常结果。"
                 "仅传 command 时可用 @scan [目录] 统计文件、@check 编译 src 后跑 pytest，返回摘要。"
                 "破坏性命令需要用户确认。"
             ),

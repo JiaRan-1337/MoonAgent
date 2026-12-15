@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="aurora">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="OpenMoon本地工作台：对话、会话与执行记录。">
+  <meta name="robots" content="noindex,nofollow">
+  <title>OpenMoon · 工作台</title>
+  <link rel="icon" href="moon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="workbench.css">
+  <link rel="stylesheet" href="aurora.css">
+  <link rel="stylesheet" href="memory.css">
+  <script src="appearance.js" defer></script>
+  <script src="workbench.js" defer></script>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+ <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></symbol>
+ <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+ <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+ <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></symbol>
+ <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h6m4 0h6M4 17h10m4 0h2"/><circle cx="12" cy="7" r="2"/><circle cx="16" cy="17" r="2"/></symbol>
+ <symbol id="i-tool" viewBox="0 0 24 24"><path d="m14 6 4 4 3-3a6 6 0 0 1-8 7l-7 7-3-3 7-7a6 6 0 0 1 7-8Z"/></symbol>
+ <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 5v16M3 4c4-1 7 0 9 2 2-2 5-3 9-2v15c-4-1-7 0-9 2-2-2-5-3-9-2Z"/></symbol>
+ <symbol id="i-memory" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="4"/><path d="M9 1v4m6-4v4M9 19v4m6-4v4M1 9h4m-4 6h4m14-6h4m-4 6h4"/><circle cx="12" cy="12" r="2"/></symbol>
+ <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></symbol>
+ <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v11H3Z"/></symbol>
+ <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H5v18h14V8Z M14 3v5h5M8 13h8m-8 4h6"/></symbol>
+ <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></symbol>
+ <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+ <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+ <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V3H3v13h5"/></symbol>
+ <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
+ <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+ <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+ <symbol id="i-attach" viewBox="0 0 24 24"><path d="m8 12 7-7a4 4 0 0 1 6 6L10 22a6 6 0 0 1-8-8L13 3m-8 14 10-10"/></symbol>
+ <symbol id="i-terminal" viewBox="0 0 24 24"><path d="m4 5 6 7-6 7m9 0h7"/></symbol>
+ <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></symbol>
+ <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+ <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a3 3 0 0 1-3 3H9l-6 4V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3Z"/></symbol>
+</defs></svg>
+<div class="workspace" id="workspace">
+  <aside class="sidebar" id="sidebar" aria-label="导航与会话">
+    <div class="brand"><span class="brand-mark"><svg><use href="#i-moon"/></svg></span><span>OpenMoon<small>WORKSPACE</small></span><button class="icon-button mobile-only" data-action="sidebar" aria-label="关闭导航"><svg><use href="#i-close"/></svg></button></div>
+    <button class="new-chat" data-action="new"><svg><use href="#i-plus"/></svg><span>新对话</span><kbd>⌘ N</kbd></button>
+    <button class="search-launch" data-action="commands"><svg><use href="#i-search"/></svg><span>搜索与命令</span><kbd>⌘ K</kbd></button>
+    <div class="section-label">会话 <button class="icon-button small" data-action="refresh-sessions" aria-label="刷新会话"><svg><use href="#i-activity"/></svg></button></div>
+    <label class="sr-only" for="session-search">搜索会话</label><input id="session-search" class="session-search" placeholder="查找会话…" autocomplete="off">
+    <div id="sessions" class="sessions"></div>
+    <nav class="library" aria-label="资料与设置">
+      <button data-catalog="tools"><svg><use href="#i-tool"/></svg>工具<span class="nav-end">↗</span></button>
+      <button data-catalog="skills"><svg><use href="#i-book"/></svg>技能</button>
+      <button data-catalog="memory"><svg><use href="#i-memory"/></svg>记忆</button>
+    </nav>
+    <div class="sidebar-bottom"><button data-action="settings"><svg><use href="#i-sliders"/></svg>设置</button><button class="icon-button" data-action="theme" aria-label="切换深浅主题" title="切换深浅主题"><svg><use href="#i-sun"/></svg></button></div>
+  </aside>
+  <div id="sidebar-shade" class="sidebar-shade" data-action="sidebar"></div>
+  <main class="main">
+    <header class="topbar">
+      <button class="icon-button" data-action="sidebar" aria-label="切换导航" title="切换导航"><svg><use href="#i-panel"/></svg></button>
+      <div class="conversation-title"><span id="conversation-title">新对话</span><span class="title-sub" id="title-sub">本地工作台</span></div>
+      <div class="topbar-actions"><span class="demo-badge" id="demo-badge" hidden>离线预览</span><button class="icon-button" data-action="find" aria-label="查找对话" title="查找对话"><svg><use href="#i-search"/></svg></button><button class="icon-button" data-action="export" aria-label="导出对话" title="导出 Markdown"><svg><use href="#i-download"/></svg></button><span class="toolbar-divider"></span><button class="inspector-toggle" id="inspector-toggle" data-action="inspector" aria-expanded="false"><svg><use href="#i-terminal"/></svg><span>工作区</span></button></div>
+    </header>
+    <div class="content-layout">
+      <section class="chat" aria-label="对话">
+        <div class="find-bar" id="find-bar" hidden><svg><use href="#i-search"/></svg><input id="find-input" aria-label="查找对话内容" placeholder="查找当前对话…"><span id="find-count"></span><button class="icon-button small" data-action="close-find" aria-label="关闭查找"><svg><use href="#i-close"/></svg></button></div>
+        <div class="transcript" id="transcript" tabindex="0" aria-label="消息记录">
+          <div class="empty-state" id="empty-state"><span class="empty-orbit"><svg><use href="#i-moon"/></svg></span><h1>从这里开始。</h1><p id="empty-workspace"></p></div>
+          <div class="messages" id="messages"></div>
+        </div>
+        <button class="jump-bottom" id="jump-bottom" data-action="bottom" hidden>↓ 回到最新</button>
+        <div class="composer-wrap">
+          <div class="run-status" id="run-status" aria-live="polite"><span class="status-dot" id="status-dot"></span><span id="status-text">连接工作台…</span><span class="run-meta" id="run-meta"></span></div>
+          <form id="composer" class="composer">
+            <div id="attachments" class="attachments"></div>
+            <label class="sr-only" for="message-input">消息</label><textarea id="message-input" rows="2" placeholder="输入消息…" maxlength="180000"></textarea>
+            <div class="composer-toolbar">
+              <button class="icon-button" type="button" data-action="attach" title="附加文本文件" aria-label="附加文本文件"><svg><use href="#i-attach"/></svg></button>
+              <button class="model-button" type="button" data-action="settings"><span class="model-dot"></span><span id="model-name">—</span><svg class="toolbar-arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+              <button type="button" id="permission-trigger" aria-expanded="false" aria-haspopup="menu" aria-controls="mode-menu" class="model-button permission-control" title="执行权限"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 4 6v6q0 5 8 10 8-5 8-10V6Z M9 12l2 2 4-5"/></svg><span id="permission-caption">需批准</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button><select hidden id="permission-mode" aria-label="执行权限"><option value="ask">需批准</option><option value="allow">全部允许</option><option value="root">root</option></select><div id="mode-menu" role="menu" aria-label="执行权限" hidden></div>
+              <span class="composer-spacer"></span><span class="input-shortcut">Enter 发送</span>
+              <button class="stop-button" id="stop-button" type="button" data-action="stop" hidden aria-label="停止生成" title="停止生成"><svg><use href="#i-stop"/></svg></button>
+              <button class="send-button" id="send-button" type="submit" aria-label="发送消息" title="发送消息" disabled><svg><use href="#i-arrow"/></svg></button>
+            </div>
+          </form>
+          <div class="composer-foot"><button data-action="files"><svg><use href="#i-folder"/></svg><span id="workspace-name">—</span></button><span>Shift + Enter 换行</span></div>
+          <input type="file" id="file-input" multiple hidden accept="text/*,.py,.js,.ts,.tsx,.jsx,.json,.yaml,.yml,.toml,.md,.csv,.log,.sh,.css,.html,.xml,.sql,.rs,.go,.c,.h,.cpp">
+        </div>
+      </section>
+      <aside class="inspector" id="inspector" aria-label="工作区" hidden>
+        <div class="inspector-header"><div class="inspector-tabs" role="tablist"><button id="tab-activity" role="tab" aria-selected="true" data-tab="activity">执行记录 <span id="activity-count">0</span></button><button id="tab-files" role="tab" aria-selected="false" data-tab="files">文件</button></div><button class="icon-button small" data-action="inspector" aria-label="关闭工作区"><svg><use href="#i-close"/></svg></button></div>
+        <div class="activity-viewport">
+        <div id="activity-panel" class="inspector-panel" role="tabpanel" aria-labelledby="tab-activity"><div class="panel-caption"><span>本次会话</span><span id="activity-summary"></span></div><div id="activity-list"></div></div>
+        <button id="activity-bottom" type="button" hidden title="滚到最新记录" aria-label="滚到最新记录" aria-controls="activity-panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v15m-7-7 7 7 7-7"/></svg></button>
+        </div>
+        <div id="files-panel" class="inspector-panel" role="tabpanel" aria-labelledby="tab-files" hidden><div class="file-toolbar"><button id="file-up" class="icon-button small" aria-label="上一级">↑</button><span id="file-path">/</span><button class="icon-button small" data-action="refresh-files" aria-label="刷新文件">↻</button></div><button id="use-directory" type="button" disabled>设置为工作目录</button><div id="file-list"></div><div id="file-preview" hidden><div class="preview-heading"><span id="preview-name"></span><button class="icon-button small" data-action="close-preview" aria-label="关闭预览"><svg><use href="#i-close"/></svg></button></div><pre id="preview-content"></pre><button class="text-button" id="reference-file">引用到输入框 ↗</button></div></div>
+        <div class="inspector-footer"><span class="status-dot"></span><span>本机执行</span><button data-catalog="mcp">MCP ↗</button></div>
+      </aside>
+    </div>
+  </main>
+</div>
+<dialog id="modal" aria-labelledby="modal-title"><div class="modal-header"><div><span class="eyebrow" id="modal-eyebrow">WORKSPACE</span><h2 id="modal-title"></h2></div><button class="icon-button" data-action="close-modal" aria-label="关闭弹窗"><svg><use href="#i-close"/></svg></button></div><div id="modal-body"></div></dialog>
+<dialog id="permission-dialog" aria-labelledby="permission-title"><label id="root-password-row" hidden>root 密码<input id="root-password-input" type="password" autocomplete="current-password"></label><div class="permission-heading"><span class="permission-icon"><svg><use href="#i-terminal"/></svg></span><div><span class="eyebrow">执行确认</span><h2 id="permission-title"></h2></div></div><pre id="permission-detail"></pre><p class="permission-note" id="permission-note">仅批准这一次操作</p><div class="dialog-actions"><button class="secondary-button" id="permission-deny">拒绝</button><button class="primary-button" id="permission-allow">允许执行</button></div></dialog>
+<div class="toast-region" id="toasts" role="status" aria-live="polite"></div>
+</body>
+</html>

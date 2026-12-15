@@ -415,7 +415,7 @@ def shortcut(config, text, execute):
 
     for label, cmd in steps:
         result = execute("run_command", {"command": cmd})
-        if result.is_error:
+        if result.is_error or getattr(result, "exit_code", 0):
             return ToolResult(f"{label}失败：{result.content[-1200:]}", is_error=True)
     output = result.content.removesuffix("[退出码 0]").strip()
     if label == "统计":

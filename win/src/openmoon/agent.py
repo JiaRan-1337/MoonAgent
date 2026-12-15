@@ -317,8 +317,13 @@ class Agent:
                 result = local_ops.shortcut(self.config, cmd, self._dispatch_tool)
             if result is None:
                 result = self._dispatch_tool(name, arguments)
+            if result.is_error and result.exit_code:
+                # 命令确实跑完了，只是退出码非 0 —— 那是命令自己的结果，不是拦截器出错。
+                result = ToolResult(result.content, exit_code=result.exit_code)
             status = "interceptor_error" if result.is_error else "interceptor_success"
-            return ToolResult(f"[{status}] {result.content}", is_error=result.is_error)
+            return ToolResult(
+                f"[{status}] {result.content}", is_error=result.is_error, exit_code=result.exit_code
+            )
         except (RequestCancelled, KeyboardInterrupt):
             raise
         except Exception as exc:
@@ -383,6 +388,7 @@ class Agent:
             result = ToolResult(
                 spill_tool_output(result.content),
                 is_error=result.is_error,
+                exit_code=result.exit_code,
             )
         self.out.on_tool_end(name, result, elapsed)
         return result
@@ -667,6 +673,7 @@ class Agent:
                     chunk = self._stream_request(sent, schemas or None, on_chunk)
                     request_active = False
                 except (RequestCancelled, KeyboardInterrupt):
+                    request_active = False
                     partial = self.redact_secrets("".join(streamed), verify_candidates=False)
                     if partial:
                         self.out.on_assistant_text(partial, streaming=False)
@@ -826,6 +833,10 @@ class Agent:
                                 result = ToolResult(f"工具失败: {exc}", is_error=True)
                             stats.tool_calls += 1
                             task.observe(fn.get("name"), args, not result.is_error)
+                            if fn.get("name") == "run_command":
+                                raw = args.get("command") if isinstance(args, dict) else None
+                                if isinstance(raw, str) and raw.strip():
+                                    last_command = " ".join(raw.split())[:160]
                             if (
                                 handoff.enabled()
                                 and not result.is_error
@@ -838,13 +849,13 @@ class Agent:
                             if fn.get("name") == "run_command":
                                 summary = handoff.test_summary(result.content)
                                 if summary:
-                                    last_test = ("命令异常：" if result.is_error else "") + summary
+                                    last_test = (
+                                        "命令异常：" if result.is_error or result.exit_code else ""
+                                    ) + summary
                     body = receipts.receipt(call.get("function", {}).get("name"), result)
-                    if call.get("function", {}).get("name") == "run_command" and body.startswith(
+                    if result.is_error and not body.startswith(
                         ("[interceptor_success]", "[interceptor_error]")
                     ):
-                        last_command = body.split("]", 1)[0] + "]"
-                    elif result.is_error:
                         body = "[model_tool_error] " + body
                     self.messages.append(
                         {
@@ -886,9 +897,13 @@ class Agent:
         except Exception as exc:
             reason = "error"
             source = "model_request_error" if request_active else "agent_error"
-            previous = f"；最近命令 {last_command}" if last_command else ""
-            notice = f"[{source}] {type(exc).__name__}{previous}；未重放工具"
+            detail = self.redact_secrets(" ".join(str(exc).split())[:200], verify_candidates=False)
+            notice = f"[{source}] {type(exc).__name__}" + (f": {detail}" if detail else "")
             if last_command:
+                notice += f"；最近命令 {last_command}"
+            if stats.tool_calls:
+                notice += f"；本轮已执行 {stats.tool_calls} 次工具调用，未重放"
+            if last_command or stats.tool_calls:
                 self.messages.append({"role": "assistant", "content": notice})
             self.out.on_notice(notice, "error")
         finally:
